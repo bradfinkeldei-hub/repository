@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.54"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.55"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1348,17 +1348,20 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   $("btnBurn").onclick = () => beginClean("burn");
   // Fuel: a classic E–F gauge. Tap it to enter a custom amount; the hours at
   // each level are worked out from whatever amount you set.
-  function renderFuelGauge(gal) {
-    const f = Math.max(0, Math.min(1, gal / S.tankGal));
+  function renderFuelGauge(gal) { drawGauge("", "fuelGauge", gal, S.tankGal); }
+  // The E–F gauge, shared by the main screen ("fg…") and the away screen ("awfg…").
+  function drawGauge(pre, boxId, gal, tank) {
+    const id = (x) => $(pre + x);
+    const f = tank ? Math.max(0, Math.min(1, gal / tank)) : 0;
     const ang = Math.PI * (1 - f), r = 74;
-    const n = $("fgNeedle");
+    const n = id("fgNeedle");
     n.setAttribute("x2", (110 + r * Math.cos(ang)).toFixed(1)); n.setAttribute("y2", (110 - r * Math.sin(ang)).toFixed(1));
-    $("fgArc").style.strokeDasharray = `${f * 100} 100`;
-    $("fgVal").textContent = gal.toFixed(1);
-    $("fgUnit").textContent = `gal of ${+S.tankGal}`;
-    $("fuelGauge").classList.toggle("low", f <= 0.2);
-    if (!$("fgTicks").childElementCount) {
-      $("fgTicks").innerHTML = [0, 0.25, 0.5, 0.75, 1].map((t) => {
+    id("fgArc").style.strokeDasharray = `${f * 100} 100`;
+    id("fgVal").textContent = gal.toFixed(1);
+    id("fgUnit").textContent = tank ? `gal of ${+tank}` : "gal";
+    $(boxId).classList.toggle("low", f <= 0.2);
+    if (!id("fgTicks").childElementCount) {
+      id("fgTicks").innerHTML = [0, 0.25, 0.5, 0.75, 1].map((t) => {
         const a = Math.PI * (1 - t), c = Math.cos(a), si = Math.sin(a);
         return `<line x1="${(110 + 82 * c).toFixed(1)}" y1="${(110 - 82 * si).toFixed(1)}" x2="${(110 + 98 * c).toFixed(1)}" y2="${(110 - 98 * si).toFixed(1)}" class="fg-tick"/>`;
       }).join("");
@@ -1932,6 +1935,16 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       $("awPlugOn").hidden = st.plug.on === true; $("awPlugOff").hidden = st.plug.on === false; $("awPlugCycle").hidden = st.plug.on === false;
     }
     const fanOn = st.power === "fan";
+    // Fuel gauge (from the home device)
+    $("awFuelCard").hidden = st.leftL == null;
+    if (st.leftL != null) {
+      const gal = st.leftL / GAL, x = st.x || {}, tank = x.tankGal || null;
+      drawGauge("aw", "awGauge", gal, tank);
+      $("awFuelLeft").textContent = tank ? Math.round(gal / tank * 100) + "% left" : gal.toFixed(1) + " gal";
+      const h = x.hoursLeft;
+      $("awFuelHours").textContent = !h ? "" : (h.now != null && st.power === "running" ? `≈ ${hrsText(h.now)} left at level ${st.level}` : `≈ ${hrsText(h.low)} at level ${x.minLevel || 2} · ${hrsText(h.max)} at level 10`);
+      $("awFuelSet").disabled = $("awFuelFull").disabled = !(st.connected && !stale);
+    }
     $("awFan").hidden = false;
     $("awFan").disabled = !(st.connected && !stale);
     $("awFan").textContent = fanOn ? "Stop fan" : fault ? "Clear fault and run fan only" : on ? "Stop heat, fan only" : "Fan only (no heat)";
@@ -1950,6 +1963,8 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
         (awPending.action === "fanlevel" && st.power === "fan" && st.level === awPending.value) ||
         ((awPending.action === "retry" || awPending.action === "reset") && st.power !== "error") ||
         (awPending.action === "mode" && st.mode === awPending.value) ||
+        (awPending.action === "fuel" && st.leftL != null && Math.abs(st.leftL / GAL - awPending.value) < 0.15) ||
+        (awPending.action === "fuelfull" && st.leftL != null && st.x && st.x.tankGal && st.x.tankGal - st.leftL / GAL < 0.15) ||
         (awPending.action === "level" && st.mode === "manual" && (on ? st.level === awPending.value : st.manualLevel === awPending.value));
       if (done) { $("awMsg").textContent = "Done ✓ The heater has it."; awPending = null; awView = null; awLvl = null; awFanLvl = null; if (!awTargetTimer) awTarget = null; }
     }
@@ -1984,6 +1999,13 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   $("awPlugOff").onclick = () => { if (confirm("Cut the heater's power? It turns the heater off first and waits for the cool-down.")) awaySend("plugoff", null, "Sent. Power is cut once the heater has cooled down."); };
   $("awPlugCycle").onclick = () => { if (confirm("Power-cycle the heater? Safe off, 30 seconds, then on.")) awaySend("plugcycle", null, "Sent. Safe off, 30 seconds, then power back on."); };
   $("awReset").onclick = () => awaySend("reset", null, "Sent. It clears the fault and stays off.");
+  $("awFuelFull").onclick = () => { if (confirm("Mark the tank as full?")) awaySend("fuelfull", null, "Sent. The fuel gauge is set to full."); };
+  $("awFuelSet").onclick = () => {
+    const tank = awState && awState.x && awState.x.tankGal;
+    const v = prompt(`How many gallons are in the tank now?${tank ? ` (tank holds ${tank})` : ""}`, awState && awState.leftL != null ? (awState.leftL / GAL).toFixed(1) : "");
+    if (v == null || v.trim() === "" || isNaN(+v) || +v < 0) return;
+    awaySend("fuel", Math.round(+v * 10) / 10, `Sent. The fuel gauge is set to ${(+v).toFixed(1)} gal.`);
+  };
   $("awFan").onclick = () => {
     if (!awState) return;
     if (awState.power === "fan") awaySend("stopnow", null, "Sent. The fan turns off.");

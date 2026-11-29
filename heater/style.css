@@ -568,3 +568,8 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 .ai-steps li + li { margin-top: 4px; }
 .ai-field { margin-top: 10px; font-size: 13px; color: var(--muted); }
 .ai-copy pre { flex: 1 1 auto; min-width: 0; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; padding: 8px 10px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
+
+.aw-fuel { margin-top: 14px; }
+.aw-fuel .fuel-gauge { cursor: default; }
+.aw-fuel-hours { text-align: center; color: var(--muted); font-size: 13px; margin: 2px 0 8px; }
+.aw-fuel-hours:empty { display: none; }
