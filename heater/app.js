@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.55"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.56"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -704,26 +704,55 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     const startDay = new Date(now); if (overnight && m < b) startDay.setDate(startDay.getDate() - 1);
     return { inside, key: dayKey(startDay) };
   }
+  // Each slot does one of: "both" (on at start, off at stop), "start" (only turn on),
+  // "stop" (only turn off, with the burn-off, whoever turned the heater on).
+  const actOf = (slot) => slot.act || "both";
+  // A one-time event (turn on / turn off) is due if it's within this long after its time,
+  // so a short Wi-Fi or app hiccup doesn't make it miss, but reopening Ember hours later won't fire it.
+  const LATE_MIN = 30;
+  function dueNow(time, now = new Date()) {
+    const m = now.getHours() * 60 + now.getMinutes(), t = toMin(time);
+    const d = (m - t + 1440) % 1440;
+    const day = new Date(now); if (m < t) day.setDate(day.getDate() - 1);
+    return { due: d < LATE_MIN, key: dayKey(day) };
+  }
+  async function schedStart(slot, why) {
+    const s = heater.status;
+    if (s.power !== "off" && s.power !== "cooling") return false;
+    const t = S.tunes.find((x) => x.id === slot.tune);
+    if (t) { S.tuneId = t.id; if (t.targetC != null) S.targetC = t.targetC; S.mode = "thermo"; saveS(); renderPresets(); }
+    log(`· schedule: ${slot.name} ${why}`); toast(`${slot.name} schedule: heating to ${show(S.targetC)}°`, 5000);
+    lastThermo = 0; await heater.startVerified();
+    return true;
+  }
+  async function schedStop(slot) {
+    const s = heater.status;
+    if (clean) return;
+    if (isOn(s)) { log(`· schedule: ${slot.name} turn off`); toast(`${slot.name} schedule: turning off`, 5000); await beginClean("shutdown"); }
+    else if (s.power === "fan") { log(`· schedule: ${slot.name} fan off`); await turnOff(); }
+  }
   async function schedule() {
     if (!heater || !heater.status || recovering) return;
-    const s = heater.status;
     for (const slot of S.sched) {
-      const w = slotWindow(slot);
-      // Start once per window (not again if you turned it off yourself).
-      if (slot.on && w.inside && S.schedFired[slot.id] !== w.key) {
-        S.schedFired[slot.id] = w.key; saveS();
-        if (s.power === "off" || s.power === "cooling") {
-          const t = S.tunes.find((x) => x.id === slot.tune);
-          if (t) { S.tuneId = t.id; if (t.targetC != null) S.targetC = t.targetC; S.mode = "thermo"; saveS(); renderPresets(); }
-          S.schedOwn[slot.id] = w.key; saveS();
-          log(`· schedule: ${slot.name} start`); toast(`${slot.name} schedule: heating to ${show(S.targetC)}°`, 5000);
-          lastThermo = 0; await heater.startVerified();
+      const act = actOf(slot);
+      if (act === "both") {
+        const w = slotWindow(slot);
+        // Start once per window (not again if you turned it off yourself).
+        if (slot.on && w.inside && S.schedFired[slot.id] !== w.key) {
+          S.schedFired[slot.id] = w.key; saveS();
+          if (await schedStart(slot, "start")) { S.schedOwn[slot.id] = w.key; saveS(); }
         }
-      }
-      // Stop at the end of a window this schedule started.
-      if (!w.inside && S.schedOwn[slot.id]) {
-        delete S.schedOwn[slot.id]; saveS();
-        if (isOn(heater.status) && !clean) { log(`· schedule: ${slot.name} stop`); toast(`${slot.name} schedule ended: turning off`, 5000); await beginClean("shutdown"); }
+        // Stop at the end of a window this schedule started.
+        if (!w.inside && S.schedOwn[slot.id]) {
+          delete S.schedOwn[slot.id]; saveS();
+          if (isOn(heater.status) && !clean) { log(`· schedule: ${slot.name} stop`); toast(`${slot.name} schedule ended: turning off`, 5000); await beginClean("shutdown"); }
+        }
+      } else if (slot.on) {
+        const time = act === "start" ? slot.start : slot.stop, k = slot.id + ":" + act, d = dueNow(time);
+        if (d.due && S.schedFired[k] !== d.key) {
+          S.schedFired[k] = d.key; saveS();
+          if (act === "start") await schedStart(slot, "turn on"); else await schedStop(slot);
+        }
       }
     }
   }
@@ -734,9 +763,11 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     const now = new Date(), m = now.getHours() * 60 + now.getMinutes();
     let best = null;
     for (const slot of on) {
-      if (S.schedOwn[slot.id]) { const d = (toMin(slot.stop) - m + 1440) % 1440; if (!best || d < best.d) best = { d, text: `${slot.name} ends ${fmtTime(slot.stop)}` }; }
+      const act = actOf(slot);
+      if (act === "stop") { const d = (toMin(slot.stop) - m + 1440) % 1440 || 1440; if (!best || d < best.d) best = { d, text: `Off at ${fmtTime(slot.stop)}` }; continue; }
+      if (act === "both" && S.schedOwn[slot.id]) { const d = (toMin(slot.stop) - m + 1440) % 1440; if (!best || d < best.d) best = { d, text: `${slot.name} ends ${fmtTime(slot.stop)}` }; }
       const d = (toMin(slot.start) - m + 1440) % 1440 || 1440;
-      if (!best || d < best.d) best = { d, text: `${slot.name} starts ${fmtTime(slot.start)}` };
+      if (!best || d < best.d) best = { d, text: `On at ${fmtTime(slot.start)}` };
     }
     return best && best.text;
   }
@@ -751,7 +782,11 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       if (sel.dataset.opts !== opts) { sel.innerHTML = opts; sel.dataset.opts = opts; }
       sel.value = S.tunes.some((t) => t.id === slot.tune) ? slot.tune : "p-comfort";
       el.classList.toggle("off", !slot.on);
-      el.querySelector(".slot-sum").textContent = slot.on ? (S.schedOwn[slot.id] ? "running" : "") : "off";
+      const act = actOf(slot);
+      el.classList.toggle("act-start", act === "start"); el.classList.toggle("act-stop", act === "stop");
+      el.querySelectorAll(".slot-act button").forEach((b) => b.classList.toggle("on", b.dataset.act === act));
+      el.querySelector(".slot-sum").textContent = !slot.on ? "off" : S.schedOwn[slot.id] ? "running" :
+        act === "start" ? "on at " + fmtTime(slot.start) : act === "stop" ? "off at " + fmtTime(slot.stop) : fmtTime(slot.start) + " → " + fmtTime(slot.stop);
     });
     $("schedNext").textContent = schedNext() || "Not set";
     $("schedBody").hidden = !S.schedOpen;
@@ -768,7 +803,16 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     // Turning a slot on in the middle of its window should start it now.
     if (e.target.classList.contains("slot-on") && slot.on) delete S.schedFired[slot.id];
     saveS(); renderSchedule();
-    if (slot.on) toast(`${slot.name}: ${fmtTime(slot.start)} → ${fmtTime(slot.stop)}`);
+    if (slot.on) toast(schedSay(slot));
+  });
+  const schedSay = (slot) => { const act = actOf(slot);
+    return act === "start" ? `${slot.name}: turns on at ${fmtTime(slot.start)} every day` : act === "stop" ? `${slot.name}: turns off at ${fmtTime(slot.stop)} every day` : `${slot.name}: on at ${fmtTime(slot.start)}, off at ${fmtTime(slot.stop)}`; };
+  $("schedCard").addEventListener("click", (e) => {
+    const b = e.target.closest(".slot-act button"); if (!b) return;
+    const slot = S.sched.find((x) => x.id === b.closest(".slot").dataset.slot);
+    slot.act = b.dataset.act; delete S.schedFired[slot.id]; delete S.schedFired[slot.id + ":start"]; delete S.schedFired[slot.id + ":stop"];
+    if (slot.act !== "both") delete S.schedOwn[slot.id];
+    saveS(); renderSchedule(); if (slot.on) toast(schedSay(slot));
   });
 
   /* ---------------- Loop ---------------- */
@@ -1601,7 +1645,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
           lowH: +(stats.lowSec / 3600).toFixed(1), coachH: S.coachHours, cleanMins: S.cleanMins, minLevel: lo, tankGal: S.tankGal,
           rateLph: running ? +fuelRate(s.level).toFixed(2) : null,
           hoursLeft: { now: running ? +(left / fuelRate(s.level)).toFixed(1) : null, low: +(left / fuelRate(lo)).toFixed(1), max: +(left / fuelRate(maxLevel())).toFixed(1) },
-          sched: S.sched.map((x) => ({ id: x.id, name: x.name, on: !!x.on, start: x.start, stop: x.stop })),
+          sched: S.sched.map((x) => ({ id: x.id, name: x.name, on: !!x.on, act: x.act || "both", start: x.start, stop: x.stop })),
           cleanLeftMin: clean ? Math.max(0, Math.round((clean.endAt - Date.now()) / 60000)) : null,
         };
       })(),

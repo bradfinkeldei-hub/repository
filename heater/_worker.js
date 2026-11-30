@@ -221,7 +221,7 @@ const assistant = (() => {
     if (x.runH != null) L.push(`RUN TIME: today ${x.todayH} h (${gal(x.todayL * 1)}), last 7 days ${x.weekH} h (${gal(x.weekL * 1)}), total ${x.runH} h. Low-level running since the last clean burn: ${x.lowH} h (a clean burn is suggested every ${x.coachH} h).`);
     if (x.cleanMins != null) L.push(`Default shutdown burn-off: ${x.cleanMins} min.`);
     if (st.tunes && st.tunes.length) L.push(`Presets: ${st.tunes.map((t) => `${t.name} ${cToF(t.targetC)}°F`).join(", ")}.`);
-    if (x.sched) L.push(`Schedule: ${x.sched.map((s) => `${s.name} ${s.on ? `on ${s.start}–${s.stop}` : "off"}`).join(", ")}${st.schedNext ? ` (next: ${st.schedNext})` : ""}.`);
+    if (x.sched) L.push(`Schedule (every day): ${x.sched.map((s) => `${s.name} ${!s.on ? "off" : s.act === "start" ? `turns on at ${s.start}` : s.act === "stop" ? `turns off at ${s.stop}` : `on ${s.start}, off ${s.stop}`}`).join("; ")}${st.schedNext ? ` (next: ${st.schedNext})` : ""}.`);
     if (st.plug) L.push(`Smart plug "${st.plug.name}": ${st.plug.busy || (st.plug.on == null ? "unknown" : st.plug.on ? "on" : "off")}.`);
     if (!st.connected) L.push("WARNING: the home device is NOT connected to the heater right now; commands wait until it reconnects.");
     L.push(age > 600e3 ? `WARNING: last update ${ago(age)} ago. The home device may be offline (screen locked, Bluefy closed, or no Wi-Fi).` : `Updated ${ago(age)} ago${x.version ? ` · Ember v${x.version}` : ""}.`);
@@ -354,7 +354,7 @@ const assistant = (() => {
       },
     },
     set_schedule: {
-      description: "Turn a schedule slot on or off: Morning, Midday or Evening (their start/stop times are set in the app).",
+      description: "Enable or disable a schedule slot: Morning, Midday or Evening. Each slot is set in the app to turn the heater on and off, only turn it on, or only turn it off, at set times every day.",
       schema: { type: "object", required: ["slot", "enabled"], properties: { slot: { type: "string", enum: ["Morning", "Midday", "Evening"] }, enabled: { type: "boolean" } } },
       run: async (env, a) => {
         const id = String(a.slot || "").toLowerCase();
