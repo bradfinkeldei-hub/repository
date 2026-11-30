@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.56"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.57"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -771,6 +771,13 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     }
     return best && best.text;
   }
+  // Burn-off minutes the slot will use when it turns the heater off: the slot's preset
+  // for "On & off" (it switched to that preset at the start), else the current preset.
+  function slotBurn(slot) {
+    const t = actOf(slot) === "both" ? S.tunes.find((x) => x.id === slot.tune) || tune() : tune();
+    return Math.max(0, +(t.clean ?? S.cleanMins) || 0);
+  }
+  const addMin = (time, m) => { const v = (toMin(time) + m) % 1440; return String(Math.floor(v / 60)).padStart(2, "0") + ":" + String(v % 60).padStart(2, "0"); };
   function renderSchedule() {
     const opts = S.tunes.map((t) => `<option value="${t.id}">${t.name.replace(/</g, "&lt;")} ${show(t.targetC ?? S.targetC)}°</option>`).join("");
     document.querySelectorAll(".slot").forEach((el) => {
@@ -785,8 +792,13 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       const act = actOf(slot);
       el.classList.toggle("act-start", act === "start"); el.classList.toggle("act-stop", act === "stop");
       el.querySelectorAll(".slot-act button").forEach((b) => b.classList.toggle("on", b.dataset.act === act));
+      const burn = slotBurn(slot);
       el.querySelector(".slot-sum").textContent = !slot.on ? "off" : S.schedOwn[slot.id] ? "running" :
-        act === "start" ? "on at " + fmtTime(slot.start) : act === "stop" ? "off at " + fmtTime(slot.stop) : fmtTime(slot.start) + " → " + fmtTime(slot.stop);
+        act === "start" ? "on at " + fmtTime(slot.start) : act === "stop" ? `off at ${fmtTime(slot.stop)}${burn ? ` · ${burn}-min burn-off` : ""}` : fmtTime(slot.start) + " → " + fmtTime(slot.stop);
+      const note = el.querySelector(".slot-note");
+      if (act === "start") note.textContent = "";
+      else if (!burn) note.textContent = `Turns off right at ${fmtTime(slot.stop)} (no burn-off).`;
+      else note.innerHTML = `At ${fmtTime(slot.stop)}: <b>${burn}-min burn-off</b> at full power, then off ≈ ${fmtTime(addMin(slot.stop, burn))}.`;
     });
     $("schedNext").textContent = schedNext() || "Not set";
     $("schedBody").hidden = !S.schedOpen;
@@ -806,7 +818,8 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     if (slot.on) toast(schedSay(slot));
   });
   const schedSay = (slot) => { const act = actOf(slot);
-    return act === "start" ? `${slot.name}: turns on at ${fmtTime(slot.start)} every day` : act === "stop" ? `${slot.name}: turns off at ${fmtTime(slot.stop)} every day` : `${slot.name}: on at ${fmtTime(slot.start)}, off at ${fmtTime(slot.stop)}`; };
+    const burn = slotBurn(slot), off = burn ? ` (${burn}-min burn-off first)` : "";
+    return act === "start" ? `${slot.name}: turns on at ${fmtTime(slot.start)} every day` : act === "stop" ? `${slot.name}: turns off at ${fmtTime(slot.stop)} every day${off}` : `${slot.name}: on at ${fmtTime(slot.start)}, off at ${fmtTime(slot.stop)}${off}`; };
   $("schedCard").addEventListener("click", (e) => {
     const b = e.target.closest(".slot-act button"); if (!b) return;
     const slot = S.sched.find((x) => x.id === b.closest(".slot").dataset.slot);

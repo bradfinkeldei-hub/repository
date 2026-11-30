@@ -38,6 +38,7 @@ and `CACHE` in `sw.js`, then run `./release.sh` to build `ember-heater-vX.Y.zip`
 
 | Version | Changes |
 | --- | --- |
+| v1.57 | Schedule: turn-off times now show the burn-off clearly, e.g. "At 10:00 PM: 10-min burn-off at full power, then off ≈ 10:10 PM". |
 | v1.56 | Schedule: each slot can be On & off, Turn on only, or Turn off only (with your burn-off, whoever started the heater). Simpler two-column layout. |
 | v1.55 | Away screen shows the fuel gauge (gallons left, % of tank, hours left at the current level) with Set fuel and Filled up buttons. |
 | v1.54 | Siri, ChatGPT and other assistants get everything Claude has: full status, a short spoken summary ("Hey Siri, heater status"), and every command (clean burn, presets, fan speed, plug, faults, fuel, schedule) through the web API. |
