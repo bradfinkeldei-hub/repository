@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.57"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.58"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -800,7 +800,10 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       else if (!burn) note.textContent = `Turns off right at ${fmtTime(slot.stop)} (no burn-off).`;
       else note.innerHTML = `At ${fmtTime(slot.stop)}: <b>${burn}-min burn-off</b> at full power, then off ≈ ${fmtTime(addMin(slot.stop, burn))}.`;
     });
-    $("schedNext").textContent = schedNext() || "Not set";
+    const nOn = S.sched.filter((x) => x.on).length;
+    $("schedBadge").textContent = nOn ? (nOn > 1 ? `On · ${nOn}` : "On") : "Off";
+    $("schedBadge").classList.toggle("on", nOn > 0);
+    $("schedNext").textContent = nOn ? schedNext() || "" : "";
     $("schedBody").hidden = !S.schedOpen;
     $("schedToggle").setAttribute("aria-expanded", String(!!S.schedOpen));
   }
