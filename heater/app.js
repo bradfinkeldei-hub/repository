@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.58"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.59"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -804,10 +804,19 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     $("schedBadge").textContent = nOn ? (nOn > 1 ? `On · ${nOn}` : "On") : "Off";
     $("schedBadge").classList.toggle("on", nOn > 0);
     $("schedNext").textContent = nOn ? schedNext() || "" : "";
+    // Minimal view when folded: one pill per slot.
+    const short = (t) => fmtTime(t).replace(":00", "").replace(/\s?([AP])M/i, (m, x) => x.toLowerCase() === "a" ? "a" : "p");
+    $("schedMini").hidden = !!S.schedOpen;
+    $("schedMini").innerHTML = S.sched.map((x) => {
+      const act = actOf(x);
+      const what = !x.on ? "—" : act === "start" ? "on at " + short(x.start) : act === "stop" ? "off at " + short(x.stop) : short(x.start) + "–" + short(x.stop);
+      return `<span class="sm${x.on ? " on" : ""}"><b>${x.name}</b>${what}</span>`;
+    }).join("");
     $("schedBody").hidden = !S.schedOpen;
     $("schedToggle").setAttribute("aria-expanded", String(!!S.schedOpen));
   }
   $("schedToggle").onclick = () => { S.schedOpen = !S.schedOpen; saveS(); renderSchedule(); };
+  $("schedMini").onclick = () => { S.schedOpen = true; saveS(); renderSchedule(); };
   $("schedCard").addEventListener("change", (e) => {
     const el = e.target.closest(".slot"); if (!el) return;
     const slot = S.sched.find((x) => x.id === el.dataset.slot);

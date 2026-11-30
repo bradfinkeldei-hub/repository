@@ -592,3 +592,9 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 .sched-badge.on::before { opacity: 1; }
 :root[data-theme="dark"] .sched-badge.on { color: #4cd97b; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sched-badge.on { color: #4cd97b; } }
+.sched-mini { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; cursor: pointer; }
+.sched-mini[hidden] { display: none; }
+.sm { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 12.5px; border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); }
+.sm b { font-weight: 600; }
+.sm.on { color: var(--text); border-color: rgba(52,199,89,.4); background: rgba(52,199,89,.08); }
+.sm.on b::before { content: "● "; color: #2bb35a; font-size: 9px; vertical-align: 2px; }

@@ -38,6 +38,7 @@ and `CACHE` in `sw.js`, then run `./release.sh` to build `ember-heater-vX.Y.zip`
 
 | Version | Changes |
 | --- | --- |
+| v1.59 | Folded Schedule card shows a minimal row: each slot with its time if on (e.g. "Morning 4a–7a", "Evening off at 10p") or a greyed "—". Tap to open. |
 | v1.58 | Folded Schedule card shows an On/Off badge (and how many slots are on) plus the next event. |
 | v1.57 | Schedule: turn-off times now show the burn-off clearly, e.g. "At 10:00 PM: 10-min burn-off at full power, then off ≈ 10:10 PM". |
 | v1.56 | Schedule: each slot can be On & off, Turn on only, or Turn off only (with your burn-off, whoever started the heater). Simpler two-column layout. |
