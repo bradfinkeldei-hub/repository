@@ -38,6 +38,7 @@ and `CACHE` in `sw.js`, then run `./release.sh` to build `ember-heater-vX.Y.zip`
 
 | Version | Changes |
 | --- | --- |
+| v1.61 | Away screen connects in seconds: live messages move to Cloudflare D1 (instant, much higher free limits) so the home device reports more often; the phone shows the last status instantly while it reconnects. KV still works as a fallback. |
 | v1.60 | Away screen: see and change the schedule (On & off / Turn on / Turn off, times, preset) with a Save per slot; changes reach the home device in seconds. Claude can set full schedules by voice ("turn it off at 10pm every evening"). |
 | v1.59 | Folded Schedule card shows a minimal row: each slot with its time if on (e.g. "Morning 4a–7a", "Evening off at 10p") or a greyed "—". Tap to open. |
 | v1.58 | Folded Schedule card shows an On/Off badge (and how many slots are on) plus the next event. |

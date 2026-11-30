@@ -11,6 +11,42 @@ const GOVEE = "https://openapi.api.govee.com/router/api/v1/";
 const ALLOWED = { "user/devices": "GET", "device/state": "POST", "device/control": "POST" };
 const ACTIONS = new Set(["start", "stop", "stopnow", "fan", "fanlevel", "retry", "reset", "plugon", "plugoff", "plugcycle", "tune", "target", "mode", "level", "clean", "cleanstop", "fuel", "fuelfull", "schedon", "schedoff", "schedset"]);
 
+// Storage: D1 (binding DB) when present — instant and generous free limits — with
+// the older KV namespace (binding EMBER) as fallback. Values missing from D1 are
+// read from KV once and copied over, so nothing is lost when switching.
+const kvCache = new WeakMap();
+function kv(env) {
+  if (kvCache.has(env)) return kvCache.get(env);
+  let api = null;
+  if (env.DB) {
+    const db = env.DB;
+    let ready = null;
+    const init = () => (ready = ready || db.prepare("CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL, exp INTEGER)").run());
+    api = {
+      async get(k, o) {
+        await init();
+        const row = await db.prepare("SELECT v, exp FROM kv WHERE k = ?").bind(k).first();
+        let v = row && (!row.exp || row.exp > Date.now()) ? row.v : null;
+        if (row == null && env.EMBER && (k === "home" || k === "keys")) { // one-time copy of the PIN and access keys from the old storage
+          const old = await env.EMBER.get(k);
+          if (old != null) { v = old; await api.put(k, old, k === "fails" ? { expirationTtl: 86400 } : undefined); }
+        }
+        if (v == null) return null;
+        return o && o.type === "json" ? JSON.parse(v) : v;
+      },
+      async put(k, v, o) {
+        await init();
+        const exp = o && o.expirationTtl ? Date.now() + o.expirationTtl * 1000 : null;
+        await db.prepare("INSERT INTO kv (k, v, exp) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, exp = excluded.exp").bind(k, String(v), exp).run();
+        if (Math.random() < 0.01) await db.prepare("DELETE FROM kv WHERE exp IS NOT NULL AND exp < ?").bind(Date.now()).run();
+      },
+      fast: true,
+    };
+  } else if (env.EMBER) api = env.EMBER;
+  kvCache.set(env, api);
+  return api;
+}
+
 const json = (status, body) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
 
@@ -23,13 +59,13 @@ async function sha(text) {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 async function checkPin(request, env) {
-  const fails = Number(await env.EMBER.get("fails")) || 0;
+  const fails = Number(await kv(env).get("fails")) || 0;
   if (fails >= MAX_FAILS) return json(429, { code: 429, message: "LOCKED" });
-  const home = await env.EMBER.get("home", { type: "json" });
+  const home = await kv(env).get("home", { type: "json" });
   if (!home) return json(409, { code: 409, message: "NO_HOME" });
   const pin = pinOf(request.headers.get("X-Ember-Pin"));
   if (pin.length >= 4 && (await sha(home.salt + pin)) === home.hash) return null; // OK
-  await env.EMBER.put("fails", String(fails + 1), { expirationTtl: 86400 });
+  await kv(env).put("fails", String(fails + 1), { expirationTtl: 86400 });
   return json(401, { code: 401, message: "WRONG_PIN", left: MAX_FAILS - fails - 1 });
 }
 
@@ -56,24 +92,24 @@ function valid(action, v) {
 async function queue(env, action, value, more = []) {
   const all = [[action, value], ...more];
   for (const [a, v] of all) if (!valid(a, v ?? null)) return { error: ACTIONS.has(a) ? "Bad value" : "Unknown action" };
-  const list = (await env.EMBER.get("cmd", { type: "json" })) || [];
+  const list = (await kv(env).get("cmd", { type: "json" })) || [];
   const base = Date.now() * 1000 + Math.floor(Math.random() * 500);
   const cmds = all.map(([a, v], i) => ({ id: base + i, action: a, value: v ?? null, at: Date.now() }));
-  await env.EMBER.put("cmd", JSON.stringify([...list, ...cmds].slice(-10)), { expirationTtl: 60 * 60 * 24 });
-  await env.EMBER.put("watch", String(Date.now()), { expirationTtl: 600 }); // home device: report back quickly
+  await kv(env).put("cmd", JSON.stringify([...list, ...cmds].slice(-10)), { expirationTtl: 60 * 60 * 24 });
+  await kv(env).put("watch", String(Date.now()), { expirationTtl: 600 }); // home device: report back quickly
   return { cmd: cmds[cmds.length - 1] };
 }
 
 async function remote(request, env, path) {
-  if (!env.EMBER) return json(503, { code: 503, message: "NOT_SET_UP" });
+  if (!kv(env)) return json(503, { code: 503, message: "NOT_SET_UP" });
   try {
     // Home device sets the PIN (first time), or changes it (needs the current PIN).
     if (path === "register" && request.method === "POST") {
       const pin = pinOf((await readBody(request, 200)).pin);
       if (pin.length < 4 || pin.length > 8) return json(400, { code: 400, message: "PIN must be 4 to 8 digits" });
-      if (await env.EMBER.get("home")) { const denied = await checkPin(request, env); if (denied) return denied; }
+      if (await kv(env).get("home")) { const denied = await checkPin(request, env); if (denied) return denied; }
       const salt = crypto.randomUUID();
-      await env.EMBER.put("home", JSON.stringify({ salt, hash: await sha(salt + pin) }));
+      await kv(env).put("home", JSON.stringify({ salt, hash: await sha(salt + pin) }));
       return json(200, { code: 200 });
     }
     const denied = await checkPin(request, env);
@@ -83,12 +119,12 @@ async function remote(request, env, path) {
     if (path === "state" && request.method === "POST") {
       const state = await readBody(request);
       state.serverAt = Date.now();
-      await env.EMBER.put("st", JSON.stringify(state), { expirationTtl: 60 * 60 * 24 * 7 });
+      await kv(env).put("st", JSON.stringify(state), { expirationTtl: 60 * 60 * 24 * 7 });
       return json(200, { code: 200 });
     }
     // Your phone: read status.
     if (path === "state" && request.method === "GET") {
-      return json(200, { code: 200, state: await env.EMBER.get("st", { type: "json" }), now: Date.now() });
+      return json(200, { code: 200, state: await kv(env).get("st", { type: "json" }), now: Date.now(), fast: !!kv(env).fast });
     }
     // Your phone: send a command.
     if (path === "cmd" && request.method === "POST") {
@@ -99,37 +135,37 @@ async function remote(request, env, path) {
     // Access keys for assistants and other services (Claude, Siri Shortcuts, Home Assistant…).
     // Managed with the home PIN. The key is shown once; only its hash is stored.
     if (path === "keys" && request.method === "GET") {
-      const keys = (await env.EMBER.get("keys", { type: "json" })) || [];
+      const keys = (await kv(env).get("keys", { type: "json" })) || [];
       return json(200, { code: 200, keys: keys.map(({ id, name, at, used }) => ({ id, name, at, used })) });
     }
     if (path === "keys" && request.method === "POST") {
       const b = await readBody(request, 300);
       const name = String(b.name || "Assistant").replace(/[^\w .'-]/g, "").slice(0, 40) || "Assistant";
-      const keys = (await env.EMBER.get("keys", { type: "json" })) || [];
+      const keys = (await kv(env).get("keys", { type: "json" })) || [];
       if (keys.length >= 10) return json(400, { code: 400, message: "Up to 10 keys. Remove one first." });
       const raw = [...crypto.getRandomValues(new Uint8Array(20))].map((x) => x.toString(16).padStart(2, "0")).join("");
       const key = "emb_" + raw, id = raw.slice(0, 6);
       keys.push({ id, name, hash: await sha(key), at: Date.now() });
-      await env.EMBER.put("keys", JSON.stringify(keys));
+      await kv(env).put("keys", JSON.stringify(keys));
       return json(200, { code: 200, id, name, key });
     }
     if (path.startsWith("keys/") && request.method === "DELETE") {
       const id = path.slice(5);
-      const keys = (await env.EMBER.get("keys", { type: "json" })) || [];
-      await env.EMBER.put("keys", JSON.stringify(keys.filter((k) => k.id !== id)));
+      const keys = (await kv(env).get("keys", { type: "json" })) || [];
+      await kv(env).put("keys", JSON.stringify(keys.filter((k) => k.id !== id)));
       return json(200, { code: 200 });
     }
     // Home device: pick up commands newer than the last one it ran.
     if (path === "cmd" && request.method === "GET") {
       const after = Number(new URL(request.url).searchParams.get("after") || 0);
-      const list = (await env.EMBER.get("cmd", { type: "json" })) || [];
-      const watchAt = Number(await env.EMBER.get("watch")) || 0;
-      return json(200, { code: 200, cmds: list.filter((c) => c.id > after), watchAt, now: Date.now() });
+      const list = (await kv(env).get("cmd", { type: "json" })) || [];
+      const watchAt = Number(await kv(env).get("watch")) || 0;
+      return json(200, { code: 200, cmds: list.filter((c) => c.id > after), watchAt, now: Date.now(), fast: !!kv(env).fast });
     }
     // Your phone: "I'm watching" (about once a minute while the away screen is open),
     // so the home device sends updates every few seconds instead of every few minutes.
     if (path === "watch" && request.method === "POST") {
-      await env.EMBER.put("watch", String(Date.now()), { expirationTtl: 600 });
+      await kv(env).put("watch", String(Date.now()), { expirationTtl: 600 });
       return json(200, { code: 200 });
     }
   } catch (e) {
@@ -146,13 +182,13 @@ export default {
     if (url.pathname.startsWith("/api/")) return assistant.api(request, env, url);
     // Troubleshooting logs: write-only from the app (read via the Cloudflare dashboard/API, never from the site).
     if (url.pathname === "/diag" && request.method === "POST") {
-      if (!env.EMBER) return json(503, { code: 503, message: "NOT_SET_UP" });
+      if (!kv(env)) return json(503, { code: 503, message: "NOT_SET_UP" });
       try {
         const b = await readBody(request, 300000);
         const id = String(b.id || "").replace(/[^a-z0-9]/g, "").slice(0, 12);
         if (!id || typeof b.text !== "string") return json(400, { code: 400, message: "Bad request" });
-        await env.EMBER.put("diag:" + id, b.text.slice(0, 250000), { expirationTtl: 60 * 60 * 24 * 14 });
-        await env.EMBER.put("diag:last", id, { expirationTtl: 60 * 60 * 24 * 14 });
+        await kv(env).put("diag:" + id, b.text.slice(0, 250000), { expirationTtl: 60 * 60 * 24 * 14 });
+        await kv(env).put("diag:last", id, { expirationTtl: 60 * 60 * 24 * 14 });
         return json(200, { code: 200 });
       } catch { return json(400, { code: 400, message: "Bad request" }); }
     }
@@ -193,12 +229,12 @@ const assistant = (() => {
   const toC = (t, unit) => (String(unit || "F").toUpperCase().startsWith("C") ? +t : (+t - 32) * 5 / 9);
 
   async function keyOk(env, key) {
-    if (!env.EMBER || !key || !/^emb_[0-9a-f]{40}$/.test(key)) return false;
-    const keys = (await env.EMBER.get("keys", { type: "json" })) || [];
+    if (!kv(env) || !key || !/^emb_[0-9a-f]{40}$/.test(key)) return false;
+    const keys = (await kv(env).get("keys", { type: "json" })) || [];
     const h = await sha(key);
     const k = keys.find((x) => x.hash === h);
     if (!k) return false;
-    if (!k.used || Date.now() - k.used > 3600e3) { k.used = Date.now(); await env.EMBER.put("keys", JSON.stringify(keys)); }
+    if (!k.used || Date.now() - k.used > 3600e3) { k.used = Date.now(); await kv(env).put("keys", JSON.stringify(keys)); }
     return true;
   }
 
@@ -228,7 +264,7 @@ const assistant = (() => {
     L.push(age > 600e3 ? `WARNING: last update ${ago(age)} ago. The home device may be offline (screen locked, Bluefy closed, or no Wi-Fi).` : `Updated ${ago(age)} ago${x.version ? ` · Ember v${x.version}` : ""}.`);
     return { text: L.join("\n"), ok: age <= 600e3 && !!st.connected };
   }
-  const state = (env) => env.EMBER.get("st", { type: "json" });
+  const state = (env) => kv(env).get("st", { type: "json" });
   const sent = async (env, what) => `${what} Sent to the home device; it acts within about 5–10 seconds.\n\nCurrent status (before the change):\n${describe(await state(env)).text}`;
 
   // Each tool: input schema + handler returning text. Shared by MCP and the plain API.

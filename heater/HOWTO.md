@@ -84,7 +84,8 @@ Leave an old phone or iPad next to the heater as the **home gateway**. You can t
 1. In Cloudflare, go to **Storage & Databases → KV → Create**. Name it `ember`.
 2. Go to **Workers & Pages → your Ember project → Settings → Bindings → Add → KV namespace**.
 3. Set **Variable name** to `EMBER` (all caps) and choose the `ember` namespace. Save it for **Production**.
-4. Upload the zip again (**Create deployment**) so the setting takes effect.
+4. **Recommended, for instant updates:** go to **Storage & Databases → D1 → Create**, name it `ember`, then in your project's **Settings → Bindings → Add → D1 database** set **Variable name** to `DB` and pick `ember`. With D1 the away screen connects in seconds instead of up to a couple of minutes (KV can take about a minute to show changes). Your PIN and keys carry over automatically.
+5. Upload the zip again (**Create deployment**) so the settings take effect.
 
 <img src="docs/07-gateway.png" width="380" alt="Home gateway settings with a PIN">
 

@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.60"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.61"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1730,7 +1730,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     if (!S.gateway || !S.homePin || gwBusy || !heater) return;
     gwBusy = true;
     try {
-      const { cmds = [], watchAt = 0, now: srvNow = Date.now() } = await rcall("GET", "cmd?after=" + (S.gwLastId || 0), null, S.homePin);
+      const { cmds = [], watchAt = 0, now: srvNow = Date.now(), fast = false } = await rcall("GET", "cmd?after=" + (S.gwLastId || 0), null, S.homePin);
       const watched = srvNow - watchAt < 150000; // someone has the away screen open
       for (const c of cmds) {
         S.gwLastId = Math.max(S.gwLastId || 0, c.id); saveS();
@@ -1745,8 +1745,13 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       const since = Date.now() - gwPushAt;
       // Watched: send any change within 10 s and check in every minute.
       // Not watched: send minor changes every 3 min and check in every 10 min (free-tier friendly).
-      const due = watched ? (minor !== gwMinor && since > 10000 / FAST) || since > 60000 / FAST
-                          : (minor !== gwMinor && since > 180000) || since > 600000;
+      // With the fast storage (D1): watched = any change within 2 s and a check-in every 15 s;
+      // not watched = changes within a minute and a check-in every 3 min.
+      const due = fast
+        ? (watched ? (minor !== gwMinor && since > 2000 / FAST) || since > 15000 / FAST
+                   : (minor !== gwMinor && since > 60000 / FAST) || since > 180000 / FAST)
+        : watched ? (minor !== gwMinor && since > 10000 / FAST) || since > 60000 / FAST
+                  : (minor !== gwMinor && since > 180000) || since > 600000;
       if (key !== gwKey || due) {
         await rcall("POST", "state", st, S.homePin);
         gwKey = key; gwMinor = minor; gwPushAt = Date.now();
@@ -1871,7 +1876,10 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   function openAway() {
     if (!S.awayPin) return openPin("away");
     $("connect").hidden = true; $("main").hidden = true; $("away").hidden = false;
-    awayPoll(); clearInterval(awTimer); awTimer = setInterval(awayPoll, GW_EVERY);
+    // Show the last known status instantly, then refresh quickly for the first 30 s.
+    if (!awState) { const c = store.get("awLast", null); if (c && c.state) { awState = c.state; awNow = Date.now(); awCached = true; renderAway(); renderConn(); } }
+    awayPoll(); clearInterval(awTimer);
+    let quick = 0; awTimer = setInterval(() => { awayPoll(); if (++quick === 15) { clearInterval(awTimer); awTimer = setInterval(awayPoll, GW_EVERY); } }, FAST > 1 ? 1000 : 2000);
     awayWatch(); clearInterval(awWatchTimer); awWatchTimer = setInterval(awayWatch, FAST > 1 ? 5000 : 60000);
   }
   function closeAway() { clearInterval(awTimer); clearInterval(awWatchTimer); $("away").hidden = true; $("connect").hidden = false; }
@@ -1922,8 +1930,10 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     const heater = home === "bad" ? "idle" : !st.connected ? (st.reconnecting ? "wait" : "bad") : "ok";
     return { home, heater, age, ago };
   }
+  let awCached = false; // showing the saved last status until the first live reply
   function renderConn() {
     if (!awState) return setConn("ok", "wait", "idle", "Waiting for the home app to check in…");
+    if (awCached) return setConn("wait", "idle", "idle", `Connecting… showing the last status (${awHealth().ago}).`);
     const h = awHealth();
     if (h.home === "bad") return setConn("ok", "bad", "idle", `Not connected · the home app last reported ${h.ago}. Check the device at home is awake with Ember open.`);
     if (h.heater === "bad") return setConn("ok", "ok", "bad", "Not connected · the home app can't reach the heater (out of range, unplugged or powered off).");
@@ -1935,7 +1945,8 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     if (!awState) setConn("wait", "idle", "idle", "Establishing connection to home app…");
     try {
       const j = await rcall("GET", "state", null, S.awayPin);
-      awState = j.state; awNow = j.now; renderAway(); renderConn();
+      awState = j.state; awNow = j.now; awCached = false; renderAway(); renderConn();
+      if (j.state) store.set("awLast", { state: j.state });
     } catch (e) {
       setConn("bad", "idle", "idle", e.message === "offline" ? "Not connected · this phone has no internet." : "Not connected · " + remoteMsg(e));
       if (awState) { $("awBar").dataset.state = "stale"; $("awState").textContent = "No connection"; $("awLevel").textContent = "can't reach your site"; }
