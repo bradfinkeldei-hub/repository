@@ -601,3 +601,7 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 .aw-sched { margin-top: 14px; }
 .aw-slot-save { margin-top: 10px; width: 100%; }
 .aw-slot-save[hidden] { display: none; }
+.start-track { margin: 10px 0 0; }
+#btnAwayRefresh { font-size: 20px; margin-left: auto; }
+#btnAwayRefresh.spin { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

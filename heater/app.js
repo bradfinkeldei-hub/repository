@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.61"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.62"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1878,11 +1878,10 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     $("connect").hidden = true; $("main").hidden = true; $("away").hidden = false;
     // Show the last known status instantly, then refresh quickly for the first 30 s.
     if (!awState) { const c = store.get("awLast", null); if (c && c.state) { awState = c.state; awNow = Date.now(); awCached = true; renderAway(); renderConn(); } }
-    awayPoll(); clearInterval(awTimer);
-    let quick = 0; awTimer = setInterval(() => { awayPoll(); if (++quick === 15) { clearInterval(awTimer); awTimer = setInterval(awayPoll, GW_EVERY); } }, FAST > 1 ? 1000 : 2000);
+    awayPoll(); awQuick();
     awayWatch(); clearInterval(awWatchTimer); awWatchTimer = setInterval(awayWatch, FAST > 1 ? 5000 : 60000);
   }
-  function closeAway() { clearInterval(awTimer); clearInterval(awWatchTimer); $("away").hidden = true; $("connect").hidden = false; }
+  function closeAway() { trackEnd(); clearInterval(awTimer); clearInterval(awWatchTimer); $("away").hidden = true; $("connect").hidden = false; }
   // Tell the home device someone is watching, so it sends updates every few seconds.
   let awWatchTimer = null;
   const awayWatch = () => { if (!document.hidden && S.awayPin) rcall("POST", "watch", null, S.awayPin).catch(() => {}); };
@@ -1945,7 +1944,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     if (!awState) setConn("wait", "idle", "idle", "Establishing connection to home app…");
     try {
       const j = await rcall("GET", "state", null, S.awayPin);
-      awState = j.state; awNow = j.now; awCached = false; renderAway(); renderConn();
+      awState = j.state; awNow = j.now; awCached = false; renderAway(); renderConn(); if (awStart) renderTrack();
       if (j.state) store.set("awLast", { state: j.state });
     } catch (e) {
       setConn("bad", "idle", "idle", e.message === "offline" ? "Not connected · this phone has no internet." : "Not connected · " + remoteMsg(e));
@@ -1959,7 +1958,54 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       await rcall("POST", "cmd", { action, value }, S.awayPin);
       awPending = { action, value, at: Date.now() };
       $("awMsg").textContent = note || "Sent. Your home device picks it up within about a minute.";
-    } catch (e) { $("awMsg").textContent = remoteMsg(e); }
+      awQuick(); // watch closely for the result
+      return true;
+    } catch (e) { $("awMsg").textContent = remoteMsg(e); return false; }
+  }
+  // Check every 2 s for the next 30 s (after opening, Refresh, or a command), then every few seconds.
+  function awQuick() {
+    clearInterval(awTimer);
+    let n = 0; awTimer = setInterval(() => { awayPoll(); if (++n === 15) { clearInterval(awTimer); awTimer = setInterval(awayPoll, GW_EVERY); } }, FAST > 1 ? 1000 : 2000);
+  }
+  $("btnAwayRefresh").onclick = async () => {
+    const b = $("btnAwayRefresh"); if (b.classList.contains("spin")) return;
+    b.classList.add("spin"); awayWatch();
+    try { await awayPoll(); } finally { setTimeout(() => b.classList.remove("spin"), 400); }
+    awQuick(); renderTrack();
+  };
+
+  /* ----- Start tracker: Sent → Home app → Igniting → Heating ----- */
+  let awStart = null, awTrackTimer = null;
+  const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  function trackBegin() {
+    awStart = { at: Date.now(), sent: false, doneAt: 0 };
+    clearInterval(awTrackTimer); awTrackTimer = setInterval(renderTrack, 1000); renderTrack();
+  }
+  function trackEnd() { awStart = null; clearInterval(awTrackTimer); $("awTrack").hidden = true; }
+  function renderTrack() {
+    if (!awStart) { $("awTrack").hidden = true; return; }
+    const st = awState || {}, t = Date.now() - awStart.at;
+    const home = awStart.sent && (st.serverAt || 0) > awStart.at;
+    const ign = home && (st.power === "starting" || st.power === "running");
+    const heat = home && st.power === "running";
+    const fault = home && st.power === "error";
+    const set = (id, v) => ($(id).dataset.st = v);
+    set("tkSent", awStart.sent ? "ok" : "wait");
+    set("tkHome", home ? "ok" : awStart.sent ? "wait" : "idle");
+    set("tkIgnite", fault ? "bad" : ign ? "ok" : home ? "wait" : "idle");
+    set("tkHeat", fault ? "bad" : heat ? "ok" : ign ? "wait" : "idle");
+    $("awTrack").dataset.st = heat ? "ok" : fault ? "bad" : "wait";
+    let text;
+    if (!awStart.sent) text = "Sending to your home app…";
+    else if (fault) text = "The heater reported a fault: " + (st.faultTitle || "see above") + ".";
+    else if (heat) { text = `Heating ✓ Started in ${mmss(t)}.`; if (!awStart.doneAt) awStart.doneAt = Date.now(); }
+    else if (ign) text = `Igniting… ${mmss(t)} (the glow plug lights the fuel, usually 1–3 min)`;
+    else if (home) text = `Home app got it. Waiting for the heater to start… ${mmss(t)}`;
+    else text = t > 90000 ? `Still waiting for the home app (${mmss(t)}). Check the device at home is awake with Ember open.` : `Sent. Waiting for the home app to pick it up… ${mmss(t)}`;
+    if (!heat && !fault && t > 5 * 60000) text = `It's taking longer than usual (${mmss(t)}). Check the heater and the home app.`;
+    $("tkText").textContent = text;
+    $("awTrack").hidden = false;
+    if ((awStart.doneAt && Date.now() - awStart.doneAt > 20000) || (fault && t > 60000)) trackEnd();
   }
   /* ----- Schedule on the away screen: see it and change it ----- */
   let awSchedOpen = false;
@@ -2137,14 +2183,16 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   $("awPower").onclick = async () => {
     if (!awState) return;
     $("awPower").disabled = true; $("awPower").textContent = "Sending…";
-    if (awState.power === "error") await awaySend("retry", null, "Sent. It clears the fault and tries again (after any cool-down).");
-    else await awaySend("start", null, "Sent. The heater should start within about a minute.");
+    trackBegin();
+    const ok = awState.power === "error" ? await awaySend("retry", null, "Sent. It clears the fault and tries again (after any cool-down).")
+      : await awaySend("start", null, "Sent. Follow the steps below.");
+    if (ok) { awStart.sent = true; renderTrack(); } else trackEnd();
     $("awUndo").hidden = false;
     clearTimeout(awUndoTimer); awUndoTimer = setTimeout(() => ($("awUndo").hidden = true), 15000);
     setTimeout(renderAway, 1500);
   };
   $("awUndo").onclick = () => {
-    clearTimeout(awUndoTimer); $("awUndo").hidden = true;
+    clearTimeout(awUndoTimer); $("awUndo").hidden = true; trackEnd();
     awaySend("stopnow", null, "Undone. The heater turns off (or stays off).");
   };
   $("awBurn").onclick = (e) => {
