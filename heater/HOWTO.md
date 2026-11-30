@@ -180,7 +180,7 @@ Commands go through the same path as away control, so the home device carries th
 **Outside temperature:** shown automatically under the room temperature, with the town it came from. Allow location for the most accurate reading; otherwise Ember estimates your area from your internet connection. Updates every 15 minutes.
 
 
-**Schedule:** three daily slots (Morning, Midday, Evening). For each, pick **On & off** (on at one time, off at another), **Turn on** (only turns on, with the preset you pick), or **Turn off** (only turns off, with your burn-off, even if you started the heater yourself). Example: Morning *On & off* 4:00 → 7:00, Evening *Turn off* at 10:00 PM.
+**Schedule:** three daily slots (Morning, Midday, Evening). For each, pick **On & off** (on at one time, off at another), **Turn on** (only turns on, with the preset you pick), or **Turn off** (only turns off, with your burn-off, even if you started the heater yourself). Example: Morning *On & off* 4:00 → 7:00, Evening *Turn off* at 10:00 PM. You can also see and change the schedule from **Control from away** on your phone (tap Schedule, edit a slot, tap Save), or ask Claude: "turn the heater off at 10 PM every evening".
 
 ## Good to know
 

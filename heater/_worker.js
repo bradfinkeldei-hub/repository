@@ -9,7 +9,7 @@
 //    Protected by a PIN you choose; only a salted hash of it is stored.
 const GOVEE = "https://openapi.api.govee.com/router/api/v1/";
 const ALLOWED = { "user/devices": "GET", "device/state": "POST", "device/control": "POST" };
-const ACTIONS = new Set(["start", "stop", "stopnow", "fan", "fanlevel", "retry", "reset", "plugon", "plugoff", "plugcycle", "tune", "target", "mode", "level", "clean", "cleanstop", "fuel", "fuelfull", "schedon", "schedoff"]);
+const ACTIONS = new Set(["start", "stop", "stopnow", "fan", "fanlevel", "retry", "reset", "plugon", "plugoff", "plugcycle", "tune", "target", "mode", "level", "clean", "cleanstop", "fuel", "fuelfull", "schedon", "schedoff", "schedset"]);
 
 const json = (status, body) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
@@ -49,7 +49,8 @@ function valid(action, v) {
     level: Number.isInteger(v) && v >= 1 && v <= 10,
     clean: v == null, cleanstop: v == null, fuelfull: v == null,
     fuel: typeof v === "number" && v >= 0 && v <= 200,
-    schedon: typeof v === "string" && /^[\w-]{1,20}$/.test(v), schedoff: typeof v === "string" && /^[\w-]{1,20}$/.test(v) }[action];
+    schedon: typeof v === "string" && /^[\w-]{1,20}$/.test(v), schedoff: typeof v === "string" && /^[\w-]{1,20}$/.test(v),
+    schedset: typeof v === "string" && /^(morning|midday|evening)\|[01]\|(both|start|stop)\|([01]\d|2[0-3]):[0-5]\d\|([01]\d|2[0-3]):[0-5]\d\|[\w-]{0,40}$/.test(v) }[action];
 }
 // Add commands to the queue the home device picks up (every few seconds).
 async function queue(env, action, value, more = []) {
@@ -354,12 +355,38 @@ const assistant = (() => {
       },
     },
     set_schedule: {
-      description: "Enable or disable a schedule slot: Morning, Midday or Evening. Each slot is set in the app to turn the heater on and off, only turn it on, or only turn it off, at set times every day.",
-      schema: { type: "object", required: ["slot", "enabled"], properties: { slot: { type: "string", enum: ["Morning", "Midday", "Evening"] }, enabled: { type: "boolean" } } },
+      description: "Set up a daily schedule slot (Morning, Midday or Evening). Each slot can turn the heater on and off (on_and_off), only turn it on (turn_on), or only turn it off with the burn-off (turn_off). Give times in 24-hour HH:MM. Anything not given keeps its current value. enabled=false switches the slot off.",
+      schema: { type: "object", required: ["slot"], properties: {
+        slot: { type: "string", enum: ["Morning", "Midday", "Evening"] },
+        enabled: { type: "boolean" },
+        mode: { type: "string", enum: ["on_and_off", "turn_on", "turn_off"] },
+        on_time: { type: "string", description: "HH:MM, 24-hour (used by on_and_off and turn_on)" },
+        off_time: { type: "string", description: "HH:MM, 24-hour (used by on_and_off and turn_off)" },
+        preset: { type: "string", description: "Preset to heat with, e.g. Comfort" } } },
       run: async (env, a) => {
         const id = String(a.slot || "").toLowerCase();
-        const r = await queue(env, a.enabled ? "schedon" : "schedoff", id);
-        return r.error ? "Couldn't send: " + r.error : sent(env, `${a.slot} schedule ${a.enabled ? "on" : "off"}.`);
+        const st = await state(env);
+        const cur = (st && st.x && st.x.sched || []).find((x) => x.id === id);
+        if (!cur) {
+          if (a.enabled == null || a.mode || a.on_time || a.off_time || a.preset) return "The home device needs Ember v1.60 or newer to set schedule times. Reload Ember on it.";
+          const r = await queue(env, a.enabled ? "schedon" : "schedoff", id);
+          return r.error ? "Couldn't send: " + r.error : sent(env, `${a.slot} schedule ${a.enabled ? "on" : "off"}.`);
+        }
+        const hm = (t) => { const m = String(t || "").trim().match(/^(\d{1,2}):(\d{2})$/); return m && +m[1] < 24 && +m[2] < 60 ? m[1].padStart(2, "0") + ":" + m[2] : null; };
+        const act = a.mode ? { on_and_off: "both", turn_on: "start", turn_off: "stop" }[a.mode] : cur.act;
+        const start = a.on_time != null ? hm(a.on_time) : cur.start, stop = a.off_time != null ? hm(a.off_time) : cur.stop;
+        if (!start || !stop) return "Times must be HH:MM in 24-hour time, e.g. 04:00 or 22:00.";
+        let tuneId = cur.tune || "";
+        if (a.preset) {
+          const t = (st.tunes || []).find((x) => x.name.toLowerCase() === String(a.preset).toLowerCase().trim());
+          if (!t) return `No preset called "${a.preset}". Saved presets: ${(st.tunes || []).map((x) => x.name).join(", ")}.`;
+          tuneId = t.id;
+        }
+        const on = a.enabled == null ? (a.mode || a.on_time || a.off_time || a.preset ? true : cur.on) : a.enabled;
+        const r = await queue(env, "schedset", [id, on ? 1 : 0, act, start, stop, tuneId].join("|"));
+        if (r.error) return "Couldn't send: " + r.error;
+        const what = !on ? "off" : act === "start" ? `turns on at ${start}` : act === "stop" ? `turns off at ${stop}${cur.burn ? ` (with a ${cur.burn}-minute burn-off)` : ""}` : `on at ${start}, off at ${stop}`;
+        return sent(env, `${a.slot} schedule: ${what}, every day.`);
       },
     },
   };

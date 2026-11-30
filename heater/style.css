@@ -598,3 +598,6 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 .sm b { font-weight: 600; }
 .sm.on { color: var(--text); border-color: rgba(52,199,89,.4); background: rgba(52,199,89,.08); }
 .sm.on b::before { content: "● "; color: #2bb35a; font-size: 9px; vertical-align: 2px; }
+.aw-sched { margin-top: 14px; }
+.aw-slot-save { margin-top: 10px; width: 100%; }
+.aw-slot-save[hidden] { display: none; }

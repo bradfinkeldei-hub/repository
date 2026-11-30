@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.59"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.60"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1670,7 +1670,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
           lowH: +(stats.lowSec / 3600).toFixed(1), coachH: S.coachHours, cleanMins: S.cleanMins, minLevel: lo, tankGal: S.tankGal,
           rateLph: running ? +fuelRate(s.level).toFixed(2) : null,
           hoursLeft: { now: running ? +(left / fuelRate(s.level)).toFixed(1) : null, low: +(left / fuelRate(lo)).toFixed(1), max: +(left / fuelRate(maxLevel())).toFixed(1) },
-          sched: S.sched.map((x) => ({ id: x.id, name: x.name, on: !!x.on, act: x.act || "both", start: x.start, stop: x.stop })),
+          sched: S.sched.map((x) => ({ id: x.id, name: x.name, on: !!x.on, act: x.act || "both", start: x.start, stop: x.stop, tune: x.tune, burn: slotBurn(x) })),
           cleanLeftMin: clean ? Math.max(0, Math.round((clean.endAt - Date.now()) / 60000)) : null,
         };
       })(),
@@ -1703,6 +1703,19 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     }
     else if (c.action === "fuel" && +c.value >= 0) { setFuel(Math.min(S.tankGal, +c.value)); }
     else if (c.action === "fuelfull") { setFuel(S.tankGal); }
+    else if (c.action === "schedset" && typeof c.value === "string") {
+      // "slot|on|act|start|stop|preset" from the away screen or an assistant.
+      const [id, on, act, start, stop, tuneId] = c.value.split("|");
+      const slot = S.sched.find((x) => x.id === id);
+      if (slot && /^(both|start|stop)$/.test(act) && /^\d\d:\d\d$/.test(start) && /^\d\d:\d\d$/.test(stop)) {
+        const changed = slot.act !== act || slot.start !== start || slot.stop !== stop || slot.on !== (on === "1");
+        Object.assign(slot, { on: on === "1", act, start, stop });
+        if (S.tunes.some((t) => t.id === tuneId)) slot.tune = tuneId;
+        if (changed) { delete S.schedFired[slot.id]; delete S.schedFired[slot.id + ":start"]; delete S.schedFired[slot.id + ":stop"]; if (act !== "both") delete S.schedOwn[slot.id]; }
+        if (slot.on) keepAwake();
+        log("· schedule set from away: " + c.value); renderSchedule();
+      }
+    }
     else if ((c.action === "schedon" || c.action === "schedoff") && S.sched.some((x) => x.id === c.value)) {
       S.sched.find((x) => x.id === c.value).on = c.action === "schedon"; renderSchedule();
     }
@@ -1727,7 +1740,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       // Publish status: right away for important changes, otherwise at most every 3 min
       // (and every 10 min regardless) to stay inside Cloudflare's free KV limits.
       const st = snapshot();
-      const key = JSON.stringify([st.plug && st.plug.on, st.plug && st.plug.busy, st.connected, st.power, st.fault, !!st.clean, st.mode, st.tuneId, Math.round(st.targetC * 2), st.tunes.map((t) => t.id + t.name + t.targetC).join()]);
+      const key = JSON.stringify([st.plug && st.plug.on, st.plug && st.plug.busy, st.connected, st.power, st.fault, !!st.clean, st.mode, st.tuneId, Math.round(st.targetC * 2), st.tunes.map((t) => t.id + t.name + t.targetC).join(), JSON.stringify(st.x && st.x.sched), st.leftL != null && Math.round(st.leftL * 10)]);
       const minor = JSON.stringify([st.level, st.roomC == null ? null : Math.round(st.roomC), Math.round(st.leftL / GAL * 4), st.power]);
       const since = Date.now() - gwPushAt;
       // Watched: send any change within 10 s and check in every minute.
@@ -1937,6 +1950,74 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       $("awMsg").textContent = note || "Sent. Your home device picks it up within about a minute.";
     } catch (e) { $("awMsg").textContent = remoteMsg(e); }
   }
+  /* ----- Schedule on the away screen: see it and change it ----- */
+  let awSchedOpen = false;
+  const awDraft = {}; // slot id -> edited copy, until the home device confirms it
+  const shortT = (t) => fmtTime(t).replace(":00", "").replace(/\s?([AP])M/i, (m, x) => x.toLowerCase());
+  const burnNote = (x) => { const burn = x.burn != null ? x.burn : 10;
+    return x.act === "start" ? "" : burn ? `At ${fmtTime(x.stop)}: <b>${burn}-min burn-off</b> at full power, then off ≈ ${fmtTime(addMin(x.stop, burn))}.` : `Turns off right at ${fmtTime(x.stop)}.`; };
+  function renderAwSched(st, stale) {
+    const list = st.x && st.x.sched;
+    $("awSched").hidden = !list;
+    if (!list) return;
+    // Drop drafts the home device has applied.
+    for (const x of list) { const d = awDraft[x.id]; if (d && d.sent && d.on === x.on && d.act === x.act && d.start === x.start && d.stop === x.stop) delete awDraft[x.id]; }
+    const view = list.map((x) => awDraft[x.id] || x);
+    const nOn = view.filter((x) => x.on).length;
+    $("awSchedBadge").textContent = nOn ? (nOn > 1 ? `On · ${nOn}` : "On") : "Off";
+    $("awSchedBadge").classList.toggle("on", nOn > 0);
+    $("awSchedNext").textContent = st.schedNext && nOn ? st.schedNext : "";
+    $("awSchedMini").hidden = awSchedOpen;
+    $("awSchedMini").innerHTML = view.map((x) => {
+      const what = !x.on ? "—" : x.act === "start" ? "on at " + shortT(x.start) : x.act === "stop" ? "off at " + shortT(x.stop) : shortT(x.start) + "–" + shortT(x.stop);
+      return `<span class="sm${x.on ? " on" : ""}"><b>${x.name}</b>${what}</span>`;
+    }).join("");
+    $("awSchedToggle").setAttribute("aria-expanded", String(awSchedOpen));
+    const body = $("awSchedBody");
+    body.hidden = !awSchedOpen;
+    if (!awSchedOpen || body.contains(document.activeElement) || Object.values(awDraft).some((d) => !d.sent)) return; // don't redraw while you're editing
+    const tunes = st.tunes || [];
+    body.innerHTML = view.map((x) => {
+      const opts = tunes.map((t) => `<option value="${t.id}"${t.id === x.tune ? " selected" : ""}>${t.name.replace(/</g, "&lt;")} ${show(t.targetC)}°</option>`).join("");
+      const d = awDraft[x.id];
+      return `<div class="slot${x.on ? "" : " off"}${x.act === "start" ? " act-start" : x.act === "stop" ? " act-stop" : ""}" data-aw-slot="${x.id}">
+        <div class="slot-top"><b>${x.name}</b><span class="muted slot-sum">${d && d.sent ? "sending…" : ""}</span><label class="switch"><input type="checkbox" class="slot-on"${x.on ? " checked" : ""} aria-label="${x.name} schedule"><i></i></label></div>
+        <div class="slot-act" role="group"><button type="button" data-act="both"${x.act === "both" ? ' class="on"' : ""}>On &amp; off</button><button type="button" data-act="start"${x.act === "start" ? ' class="on"' : ""}>Turn on</button><button type="button" data-act="stop"${x.act === "stop" ? ' class="on"' : ""}>Turn off</button></div>
+        <div class="slot-row"><label class="slot-t t-on"><span>On at</span><input type="time" class="time slot-start" value="${x.start}"></label><label class="slot-t t-off"><span>Off at</span><input type="time" class="time slot-stop" value="${x.stop}"></label><select class="slot-tune">${opts}</select></div>
+        <p class="slot-note">${burnNote(x)}</p>
+        <button class="btn primary small aw-slot-save" hidden ${stale || !st.connected ? "disabled" : ""}>Save ${x.name}</button>
+      </div>`;
+    }).join("");
+  }
+  $("awSchedToggle").onclick = () => { awSchedOpen = !awSchedOpen; awState && renderAwSched(awState, false); };
+  $("awSchedMini").onclick = () => { awSchedOpen = true; awState && renderAwSched(awState, false); };
+  const awSlotEdit = (el, change) => {
+    const id = el.dataset.awSlot, base = (awState.x.sched || []).find((x) => x.id === id);
+    const d = awDraft[id] = { ...(awDraft[id] || base), ...change, sent: false };
+    el.classList.toggle("off", !d.on); el.classList.toggle("act-start", d.act === "start"); el.classList.toggle("act-stop", d.act === "stop");
+    el.querySelectorAll(".slot-act button").forEach((b) => b.classList.toggle("on", b.dataset.act === d.act));
+    el.querySelector(".slot-note").innerHTML = burnNote(d);
+    el.querySelector(".aw-slot-save").hidden = false; el.querySelector(".slot-sum").textContent = "not saved";
+  };
+  $("awSchedBody").addEventListener("change", (e) => {
+    const el = e.target.closest("[data-aw-slot]"); if (!el) return;
+    if (e.target.classList.contains("slot-on")) awSlotEdit(el, { on: e.target.checked });
+    if (e.target.classList.contains("slot-start") && e.target.value) awSlotEdit(el, { start: e.target.value });
+    if (e.target.classList.contains("slot-stop") && e.target.value) awSlotEdit(el, { stop: e.target.value });
+    if (e.target.classList.contains("slot-tune")) awSlotEdit(el, { tune: e.target.value });
+  });
+  $("awSchedBody").addEventListener("click", async (e) => {
+    const el = e.target.closest("[data-aw-slot]"); if (!el) return;
+    const b = e.target.closest(".slot-act button");
+    if (b) return awSlotEdit(el, { act: b.dataset.act });
+    if (!e.target.closest(".aw-slot-save")) return;
+    const id = el.dataset.awSlot, d = awDraft[id]; if (!d) return;
+    const value = [id, d.on ? 1 : 0, d.act, d.start, d.stop, d.tune || ""].join("|");
+    d.sent = true; el.querySelector(".aw-slot-save").hidden = true; el.querySelector(".slot-sum").textContent = "sending…";
+    const say = !d.on ? `${d.name} schedule off.` : d.act === "start" ? `${d.name}: turns on at ${fmtTime(d.start)} every day.` : d.act === "stop" ? `${d.name}: turns off at ${fmtTime(d.stop)} every day.` : `${d.name}: on ${fmtTime(d.start)}, off ${fmtTime(d.stop)} every day.`;
+    await awaySend("schedset", value, "Sent. " + say);
+  });
+
   function renderAway() {
     const st = awState;
     if (!st) { $("awState").textContent = "Home device hasn't reported yet"; return; }
@@ -2014,6 +2095,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       $("awFuelHours").textContent = !h ? "" : (h.now != null && st.power === "running" ? `≈ ${hrsText(h.now)} left at level ${st.level}` : `≈ ${hrsText(h.low)} at level ${x.minLevel || 2} · ${hrsText(h.max)} at level 10`);
       $("awFuelSet").disabled = $("awFuelFull").disabled = !(st.connected && !stale);
     }
+    renderAwSched(st, stale);
     $("awFan").hidden = false;
     $("awFan").disabled = !(st.connected && !stale);
     $("awFan").textContent = fanOn ? "Stop fan" : fault ? "Clear fault and run fan only" : on ? "Stop heat, fan only" : "Fan only (no heat)";
@@ -2033,6 +2115,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
         ((awPending.action === "retry" || awPending.action === "reset") && st.power !== "error") ||
         (awPending.action === "mode" && st.mode === awPending.value) ||
         (awPending.action === "fuel" && st.leftL != null && Math.abs(st.leftL / GAL - awPending.value) < 0.15) ||
+        (awPending.action === "schedset" && st.x && st.x.sched && (() => { const [id, on, act, a, z] = awPending.value.split("|"); const x = st.x.sched.find((y) => y.id === id); return x && x.on === (on === "1") && x.act === act && x.start === a && x.stop === z; })()) ||
         (awPending.action === "fuelfull" && st.leftL != null && st.x && st.x.tankGal && st.x.tankGal - st.leftL / GAL < 0.15) ||
         (awPending.action === "level" && st.mode === "manual" && (on ? st.level === awPending.value : st.manualLevel === awPending.value));
       if (done) { $("awMsg").textContent = "Done ✓ The heater has it."; awPending = null; awView = null; awLvl = null; awFanLvl = null; if (!awTargetTimer) awTarget = null; }
