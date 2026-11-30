@@ -31,6 +31,7 @@ function kv(env) {
           const old = await env.EMBER.get(k);
           if (old != null) { v = old; await api.put(k, old, k === "fails" ? { expirationTtl: 86400 } : undefined); }
         }
+        if (row == null && k === "st" && env.EMBER) v = await env.EMBER.get(k); // until the home device's first report lands in D1
         if (v == null) return null;
         return o && o.type === "json" ? JSON.parse(v) : v;
       },
