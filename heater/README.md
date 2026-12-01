@@ -38,6 +38,7 @@ and `CACHE` in `sw.js`, then run `./release.sh` to build `ember-heater-vX.Y.zip`
 
 | Version | Changes |
 | --- | --- |
+| v1.66 | New realistic animated heater: a dark 3/4 cutaway with the intake fan spinning, motor, glowing combustion chamber with flickering flame, heat-exchanger fins glowing, fuel pulsing, air drawn in and hot air blowing out of the outlet, exhaust puffs. Off is dark and still. |
 | v1.64 | High altitude mode: Settings → High altitude mode (off by default). Reads the heater's setting and changes it step by step with confirmation. Also from away and by voice ("turn on high altitude mode"). |
 | v1.65 | Animated heater in the status card (home and away): grey and still when off; glow plug and slow fan while igniting; flame, fan, fuel, hot air and exhaust while heating, faster at higher levels; cool air when cooling or fan-only; red pulse on a fault. |
 | v1.63 | After Ember turns the heater off, it never sends level/full-power/mode commands until it starts it again (a mode command can restart a Hcalory heater). Ember now flags and logs when the heater starts by itself (its own timer, remote or panel) and sends a log; the log survives reloads and records every on/off change. |

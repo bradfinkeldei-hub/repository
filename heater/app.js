@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.65"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.66"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1020,31 +1020,66 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
    * off = grey and still · igniting = glow plug + slow fan · heating = flame, fan,
    * fuel, hot air and exhaust (faster/bigger with the level) · cooling/fan = fan + cool air
    * · fault = red pulse. */
-  const HART_SVG = `<svg viewBox="0 0 320 136">
-    <defs><linearGradient id="hartHot" x1="0" x2="1"><stop offset="0" stop-color="#ff5d2a"/><stop offset="1" stop-color="#ffc472"/></linearGradient>
-      <radialGradient id="hartFlame" cx="0" cy=".5" r="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".35" stop-color="#ffb547"/><stop offset="1" stop-color="#ff5d2a" stop-opacity=".1"/></radialGradient></defs>
-    <!-- housing -->
-    <rect class="body" x="30" y="22" width="210" height="78" rx="16"/>
-    <g class="part"><path d="M44 36v50M52 36v50M60 36v50"/></g>
-    <!-- fan -->
-    <g transform="translate(92 61)"><circle class="inner" r="24"/><g class="fan">
-      <path class="solid" d="M0 0 C 6 -6 14 -18 4 -21 C -2 -22 -3 -10 0 0Z"/><path class="solid" d="M0 0 C 6 -6 14 -18 4 -21 C -2 -22 -3 -10 0 0Z" transform="rotate(90)"/>
-      <path class="solid" d="M0 0 C 6 -6 14 -18 4 -21 C -2 -22 -3 -10 0 0Z" transform="rotate(180)"/><path class="solid" d="M0 0 C 6 -6 14 -18 4 -21 C -2 -22 -3 -10 0 0Z" transform="rotate(270)"/>
-      <circle r="4" class="body"/></g></g>
-    <!-- combustion chamber with flame and glow plug -->
-    <rect class="inner chamber part" x="128" y="46" width="86" height="30" rx="10"/>
-    <circle class="glow" cx="136" cy="61" r="4" fill="#ff7a2a"/>
-    <path class="flame" d="M140 61 C 160 44 190 50 206 61 C 190 72 160 78 140 61Z" fill="url(#hartFlame)"/>
-    <!-- fuel line from pump -->
-    <rect class="body" x="120" y="104" width="22" height="14" rx="4"/>
-    <path class="part" d="M142 111 H 214 V 78"/>
-    <circle class="drop" cx="146" cy="111" r="2.6"/>
+  const HART_SVG = `<svg viewBox="0 0 420 180" role="img">
+    <defs>
+      <linearGradient id="hhBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3d43"/><stop offset=".45" stop-color="#26282c"/><stop offset="1" stop-color="#141518"/></linearGradient>
+      <linearGradient id="hhTop" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a4e55"/><stop offset="1" stop-color="#2c2f34"/></linearGradient>
+      <linearGradient id="hhInside" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c0d0f"/><stop offset="1" stop-color="#1b1d21"/></linearGradient>
+      <linearGradient id="hhMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b9099"/><stop offset=".5" stop-color="#5a5f67"/><stop offset="1" stop-color="#34373c"/></linearGradient>
+      <linearGradient id="hhMotor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f747c"/><stop offset="1" stop-color="#3a3d43"/></linearGradient>
+      <linearGradient id="hhTube" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d6168"/><stop offset=".5" stop-color="#3c3f45"/><stop offset="1" stop-color="#25272b"/></linearGradient>
+      <linearGradient id="hhFire" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff5a14"/><stop offset=".35" stop-color="#ff8a2a"/><stop offset=".75" stop-color="#ffb347"/><stop offset="1" stop-color="#ffd36e"/></linearGradient>
+      <radialGradient id="hhCore" cx=".15" cy=".5" r=".9"><stop offset="0" stop-color="#fff1c2"/><stop offset=".3" stop-color="#ffb04a" stop-opacity=".9"/><stop offset="1" stop-color="#ff5a14" stop-opacity="0"/></radialGradient>
+      <linearGradient id="hhAir" x1="0" x2="1"><stop offset="0" stop-color="#ff7a2a" stop-opacity=".95"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></linearGradient>
+      <linearGradient id="hhNozzle" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a2c31"/><stop offset="1" stop-color="#17181b"/></linearGradient>
+      <clipPath id="hhCut"><path d="M70 52 H 300 L 300 142 H 70 Z"/></clipPath><clipPath id="hhChamber"><rect x="178" y="82" width="114" height="40" rx="5"/></clipPath>
+    </defs>
+    <!-- intake air -->
+    <g class="intake"><path d="M2 78 H 40"/><path d="M0 95 H 40"/><path d="M2 112 H 40"/></g>
+    <!-- main housing (3/4 view) -->
+    <path d="M58 46 L 92 26 H 318 L 300 46 Z" fill="url(#hhTop)"/>
+    <path d="M300 46 L 318 26 L 352 60 V 136 L 320 160 H 300 Z" fill="#1b1c20"/>
+    <path d="M58 46 H 300 V 160 H 78 Q 58 160 58 140 Z" fill="url(#hhBody)"/>
+    <path d="M58 46 H 300" stroke="#5b6068" stroke-width="1.5"/>
+    <!-- cutaway opening -->
+    <rect x="70" y="52" width="230" height="90" rx="6" fill="url(#hhInside)"/>
+    <g clip-path="url(#hhCut)">
+      <!-- heat exchanger fins (top) -->
+      <g stroke="#3c4046" stroke-width="3">${Array.from({ length: 15 }, (_, i) => `<line x1="${196 + i * 7}" y1="56" x2="${196 + i * 7}" y2="76"/>`).join("")}</g>
+      <g class="fins-hot" stroke="#ff7a2a" stroke-width="3">${Array.from({ length: 15 }, (_, i) => `<line x1="${196 + i * 7}" y1="64" x2="${196 + i * 7}" y2="76"/>`).join("")}</g>
+      <!-- motor + blower housing -->
+      <rect x="108" y="64" width="58" height="56" rx="8" fill="url(#hhMotor)"/>
+      <rect x="116" y="58" width="16" height="10" rx="2" fill="#5a5f66"/><rect x="138" y="58" width="16" height="10" rx="2" fill="#5a5f66"/>
+      <circle cx="120" cy="110" r="2" fill="#9aa0a8"/><circle cx="154" cy="110" r="2" fill="#9aa0a8"/>
+      <path d="M150 64 C 175 56 190 60 196 78" stroke="#b8862f" stroke-width="1.6" fill="none"/>
+      <path d="M140 120 C 150 132 172 132 186 126" stroke="#8a8f97" stroke-width="1.4" fill="none"/>
+      <!-- combustion chamber (cylinder) -->
+      <rect x="176" y="80" width="118" height="44" rx="6" fill="url(#hhTube)"/>
+      <g clip-path="url(#hhChamber)"><g class="flame"><rect x="186" y="84" width="108" height="36" rx="5" fill="url(#hhFire)"/><ellipse cx="196" cy="102" rx="60" ry="18" fill="url(#hhCore)"/></g></g>
+      <ellipse cx="186" cy="102" rx="9" ry="21" fill="#4a4e55" stroke="#6b7078" stroke-width="1.5"/>
+      <g fill="#b85a1e">${[[-12, 0], [-6, -10], [6, -10], [12, 0], [6, 10], [-6, 10], [0, 0]].map(([dy, dx]) => `<circle cx="${186 + dx * 0.35}" cy="${102 + dy}" r="1.8"/>`).join("")}</g>
+      <rect class="glowplug" x="170" y="99" width="14" height="6" rx="2" fill="#ff6a1a"/>
+      <!-- fuel line -->
+      <path d="M90 136 H 176 V 120" stroke="#6d7279" stroke-width="2.2" fill="none"/>
+      <circle class="drop" cx="96" cy="136" r="2.6"/>
+    </g>
+    <!-- intake end cap with fan -->
+    <ellipse cx="62" cy="95" rx="20" ry="50" fill="#1d1e22" stroke="#3b3e44" stroke-width="2"/>
+    <g>${Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * Math.PI * 2; return `<line x1="${62 + Math.cos(a) * 14}" y1="${95 + Math.sin(a) * 42}" x2="${62 + Math.cos(a) * 20}" y2="${95 + Math.sin(a) * 50}" stroke="#3f4248" stroke-width="3"/>`; }).join("")}</g>
+    <g transform="translate(62 95) scale(.36 1) translate(-88 -95)">
+      <g class="fan">${Array.from({ length: 7 }, (_, i) => `<path d="M88 95 C 96 84 104 62 96 52 C 90 48 84 60 88 95Z" fill="url(#hhMetal)" transform="rotate(${i * (360 / 7)} 88 95)"/>`).join("")}<circle cx="88" cy="95" r="9" fill="#2b2d32" stroke="#777c84"/></g>
+    </g>
+    <!-- outlet nozzle -->
+    <path d="M300 74 L 352 70 V 124 L 300 120 Z" fill="url(#hhNozzle)"/>
+    <ellipse cx="352" cy="97" rx="12" ry="27" fill="#0d0e10" stroke="#3a3d43" stroke-width="3"/>
+    <!-- airflow out -->
+    <g class="hot"><path d="M362 82 Q 384 78 404 84 T 420 82"/><path d="M364 97 Q 386 93 406 99 T 420 97"/><path d="M362 112 Q 384 108 404 114 T 420 112"/></g>
+    <g class="cold"><path d="M362 84 H 420"/><path d="M364 97 H 420"/><path d="M362 110 H 420"/></g>
     <!-- exhaust -->
-    <path class="part" d="M200 100 V 112 Q 200 120 210 120 H 226"/>
-    <g class="smoke"><circle cx="228" cy="118" r="4"/><circle cx="228" cy="118" r="4"/><circle cx="228" cy="118" r="4"/></g>
-    <!-- hot air outlet and airflow -->
-    <path class="body" d="M240 40 H 262 Q 268 40 268 46 V 76 Q 268 82 262 82 H 240Z"/>
-    <g class="air"><path d="M272 48 Q 284 44 296 48 T 318 48"/><path d="M272 61 Q 284 57 296 61 T 318 61"/><path d="M272 74 Q 284 70 296 74 T 318 74"/></g>
+    <path d="M240 160 V 168 Q 240 174 248 174 H 268" stroke="#4a4e55" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <g class="smoke"><circle cx="272" cy="172" r="4"/><circle cx="272" cy="172" r="4"/><circle cx="272" cy="172" r="4"/></g>
+    <!-- fault warning -->
+    <rect class="warn" x="56" y="24" width="300" height="140" rx="16" fill="none" stroke="#ff5d5d" stroke-width="3"/>
   </svg>`;
   function heaterArt(id, power, level, max) {
     const el = $(id); if (!el) return;
@@ -1052,8 +1087,8 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     const st = { running: "on", starting: "starting", cooling: "cool", fan: "cool", error: "bad" }[power] || "off";
     if (el.dataset.st !== st) el.dataset.st = st;
     const f = level != null && max ? Math.max(0.1, Math.min(1, level / max)) : 0.6;
-    el.style.setProperty("--spin", (1.6 - f * 1.2).toFixed(2) + "s"); // level 10 ≈ 0.4 s per turn, level 1 ≈ 1.5 s
-    el.style.setProperty("--flame", (0.55 + f * 0.45).toFixed(2));
+    el.style.setProperty("--spin", (1.0 - f * 0.75).toFixed(2) + "s"); // level 10 ≈ 0.25 s per turn, level 1 ≈ 0.9 s
+    el.style.setProperty("--glow", (0.55 + f * 0.45).toFixed(2));
   }
   function renderStatusBar(s) {
     const max = maxLevel();
