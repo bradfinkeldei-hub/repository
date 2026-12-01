@@ -605,3 +605,44 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 #btnAwayRefresh { font-size: 20px; margin-left: auto; }
 #btnAwayRefresh.spin { animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- Heater animation (status card) ---------- */
+.hart { margin: 8px -4px 2px; --spin: 1.2s; --flame: 1; }
+.hart svg { display: block; width: 100%; height: auto; max-height: 120px; }
+.hart .body { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 1.5; }
+.hart .inner { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+.hart .part { fill: none; stroke: var(--line-strong); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hart .solid { fill: var(--line-strong); }
+.hart .fan { transform-box: fill-box; transform-origin: center; }
+.hart .flame, .hart .glow, .hart .air, .hart .smoke, .hart .drop { opacity: 0; }
+.hart .flame { transform-box: fill-box; transform-origin: 0% 50%; }
+.hart .air path { fill: none; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 10 14; }
+.hart .smoke circle { fill: var(--muted); }
+.hart .drop { fill: #e0a040; }
+/* Off: grey and still. Starting: glow plug + slow fan + small flame. On: everything moves. */
+.hart[data-st="starting"] .fan, .hart[data-st="on"] .fan, .hart[data-st="cool"] .fan { animation: hart-spin var(--spin) linear infinite; }
+.hart[data-st="starting"] .fan { --spin: 2.4s; }
+.hart[data-st="starting"] .glow { opacity: 1; animation: hart-glow 1s ease-in-out infinite alternate; }
+.hart[data-st="starting"] .flame { opacity: .6; animation: hart-flicker .35s ease-in-out infinite alternate; transform: scaleX(.45); }
+.hart[data-st="on"] .flame { opacity: 1; animation: hart-flicker .28s ease-in-out infinite alternate; }
+.hart[data-st="on"] .glow { opacity: .35; }
+.hart[data-st="on"] .air, .hart[data-st="cool"] .air { opacity: 1; }
+.hart[data-st="on"] .air path { stroke: url(#hartHot); animation: hart-flow calc(var(--spin) * 1.1) linear infinite; }
+.hart[data-st="cool"] .air path { stroke: #8fb8e8; animation: hart-flow calc(var(--spin) * 1.4) linear infinite; opacity: .7; }
+.hart[data-st="on"] .smoke { opacity: 1; }
+.hart[data-st="on"] .smoke circle { animation: hart-puff 2.4s ease-out infinite; }
+.hart[data-st="on"] .smoke circle:nth-child(2) { animation-delay: .8s; }
+.hart[data-st="on"] .smoke circle:nth-child(3) { animation-delay: 1.6s; }
+.hart[data-st="on"] .drop { animation: hart-drop calc(var(--spin) * 1.6) linear infinite; }
+.hart[data-st="on"] .body { stroke: rgba(255,122,42,.55); }
+.hart[data-st="on"] .chamber { stroke: #ff8a2a; }
+.hart[data-st="bad"] .body { animation: hart-bad 1.2s ease-in-out infinite alternate; }
+@keyframes hart-spin { to { transform: rotate(360deg); } }
+@keyframes hart-glow { from { fill: #ff7a2a; filter: drop-shadow(0 0 2px #ff7a2a); } to { fill: #ffd27a; filter: drop-shadow(0 0 6px #ffb547); } }
+@keyframes hart-flicker { from { transform: scaleX(calc(.82 * var(--flame))) scaleY(.92); } to { transform: scaleX(calc(1 * var(--flame))) scaleY(1.06); } }
+@keyframes hart-flow { to { stroke-dashoffset: -48; } }
+@keyframes hart-puff { 0% { transform: translate(0, 0) scale(.4); opacity: .55; } 100% { transform: translate(22px, 6px) scale(1.5); opacity: 0; } }
+@keyframes hart-drop { 0% { transform: translateX(0); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateX(64px); opacity: 0; } }
+@keyframes hart-bad { from { stroke: var(--line-strong); } to { stroke: var(--bad); filter: drop-shadow(0 0 4px rgba(255,93,93,.6)); } }
+.hart .smoke circle { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) { .hart * { animation: none !important; } .hart[data-st="on"] .flame { opacity: 1; } }

@@ -9,7 +9,7 @@
 //    Protected by a PIN you choose; only a salted hash of it is stored.
 const GOVEE = "https://openapi.api.govee.com/router/api/v1/";
 const ALLOWED = { "user/devices": "GET", "device/state": "POST", "device/control": "POST" };
-const ACTIONS = new Set(["start", "stop", "stopnow", "fan", "fanlevel", "retry", "reset", "plugon", "plugoff", "plugcycle", "tune", "target", "mode", "level", "clean", "cleanstop", "fuel", "fuelfull", "schedon", "schedoff", "schedset"]);
+const ACTIONS = new Set(["start", "stop", "stopnow", "fan", "fanlevel", "retry", "reset", "plugon", "plugoff", "plugcycle", "tune", "target", "mode", "level", "clean", "cleanstop", "fuel", "fuelfull", "schedon", "schedoff", "schedset", "altitude"]);
 
 // Storage: D1 (binding DB) when present — instant and generous free limits — with
 // the older KV namespace (binding EMBER) as fallback. Values missing from D1 are
@@ -87,6 +87,7 @@ function valid(action, v) {
     clean: v == null, cleanstop: v == null, fuelfull: v == null,
     fuel: typeof v === "number" && v >= 0 && v <= 200,
     schedon: typeof v === "string" && /^[\w-]{1,20}$/.test(v), schedoff: typeof v === "string" && /^[\w-]{1,20}$/.test(v),
+    altitude: v === 0 || v === 1,
     schedset: typeof v === "string" && /^(morning|midday|evening)\|[01]\|(both|start|stop)\|([01]\d|2[0-3]):[0-5]\d\|([01]\d|2[0-3]):[0-5]\d\|[\w-]{0,40}$/.test(v) }[action];
 }
 // Add commands to the queue the home device picks up (every few seconds).
@@ -258,6 +259,7 @@ const assistant = (() => {
     if (st.leftL != null) L.push(`FUEL: about ${gal(st.leftL)} left${x.tankGal ? ` of a ${x.tankGal} gal tank` : ""}${x.rateLph ? `; burning ${gal(x.rateLph)}/h now (≈ ${x.hoursLeft.now} h left at this level)` : ""}${x.hoursLeft ? `; ≈ ${x.hoursLeft.low} h at level ${x.minLevel ?? 2}, ≈ ${x.hoursLeft.max} h at level 10` : ""}.`);
     if (x.runH != null) L.push(`RUN TIME: today ${x.todayH} h (${gal(x.todayL * 1)}), last 7 days ${x.weekH} h (${gal(x.weekL * 1)}), total ${x.runH} h. Low-level running since the last clean burn: ${x.lowH} h (a clean burn is suggested every ${x.coachH} h).`);
     if (x.cleanMins != null) L.push(`Default shutdown burn-off: ${x.cleanMins} min.`);
+    if (x.altitude != null) L.push(`High altitude mode: ${x.altitude ? "on (mode " + x.altitude + ")" : "off"}.`);
     if (st.tunes && st.tunes.length) L.push(`Presets: ${st.tunes.map((t) => `${t.name} ${cToF(t.targetC)}°F`).join(", ")}.`);
     if (x.sched) L.push(`Schedule (every day): ${x.sched.map((s) => `${s.name} ${!s.on ? "off" : s.act === "start" ? `turns on at ${s.start}` : s.act === "stop" ? `turns off at ${s.stop}` : `on ${s.start}, off ${s.stop}`}`).join("; ")}${st.schedNext ? ` (next: ${st.schedNext})` : ""}.`);
     if (st.plug) L.push(`Smart plug "${st.plug.name}": ${st.plug.busy || (st.plug.on == null ? "unknown" : st.plug.on ? "on" : "off")}.`);
@@ -351,6 +353,11 @@ const assistant = (() => {
       description: "End a running clean burn early and go back to normal heating. If a shutdown burn-off is running, this turns the heater off now instead.",
       schema: { type: "object", properties: {} },
       run: async (env) => { const r = await queue(env, "cleanstop", null); return r.error ? "Couldn't send: " + r.error : sent(env, "Ending the burn."); },
+    },
+    set_high_altitude: {
+      description: "Turn the heater's high altitude mode on or off (adjusts the fuel for thin air; for roughly 5,000 ft / 1,500 m and up). Off is the default.",
+      schema: { type: "object", required: ["enabled"], properties: { enabled: { type: "boolean" } } },
+      run: async (env, a) => { const r = await queue(env, "altitude", a.enabled ? 1 : 0); return r.error ? "Couldn't send: " + r.error : sent(env, `High altitude mode ${a.enabled ? "on" : "off"}.`); },
     },
     set_fan_speed: {
       description: "Change the fan speed (1–10) while in fan-only mode.",
@@ -498,7 +505,7 @@ const assistant = (() => {
   // "Accept: text/plain") for a plain-text reply that Siri can speak.
   const ROUTES = { status: "get_heater_status", on: "turn_on_heater", off: "turn_off_heater", temperature: "set_temperature", level: "set_power_level",
     fan: "fan_only", fanspeed: "set_fan_speed", preset: "choose_preset", clean: "start_clean_burn", cleanstop: "stop_clean_burn",
-    plug: "smart_plug", fault: "clear_fault", fuel: "log_fuel", schedule: "set_schedule" };
+    plug: "smart_plug", fault: "clear_fault", fuel: "log_fuel", schedule: "set_schedule", altitude: "set_high_altitude" };
   async function api(request, env, url) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors() });
     const key = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "") || url.searchParams.get("key") || "";

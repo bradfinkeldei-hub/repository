@@ -184,6 +184,9 @@
     stop() { return power(1); },
     thermoMode() { return power(6); },
     fan() { return power(8); }, // fan only / ventilation (decoded, not yet confirmed on a TB2S)
+    // High altitude mode: one command steps Off → Mode 1 → Mode 2 → Off (status byte 18 = 0, 1, 2).
+    // Source: open-source Hcalory MVP2 integration (Spettacolo83/homeassistant-diesel-heater).
+    altitudeStep() { return power(9); },
     gearMode() { return power(7); },
     setLevel(l) { return [hcmd(0x0607, [Math.max(1, Math.min(10, l))])]; },
     setTemp(t, fahrenheit) { return [hcmd(0x0706, [Math.round(t), fahrenheit ? 1 : 0])]; },
@@ -206,6 +209,7 @@
         unit: x.length > 38 && x[37] === 1 ? "F" : "C",
         fault: null,
         auto: x[23] === 1,
+        altitude: x[18] <= 2 ? x[18] : null,
       };
       if (state === 0xf) {
         // TB2S fault frame: byte 20 = FF, byte 21 = the code (seen: FF 0B = E-11).
@@ -335,6 +339,7 @@
         else if (v === 8 && this.state === 0) { this.state = 0xc; this.step = 1; }
         else if (v === 6) this.mode = 1;
         else if (v === 7) this.mode = 2;
+        else if (v === 9) this.altitude = ((this.altitude || 0) + 1) % 3;
       } else if (cmd === 0x0607) this.level = Math.max(1, Math.min(10, p[0]));
       else if (cmd === 0x0706) this.temp = p[0];
     }
@@ -342,7 +347,7 @@
       const f = new Array(39).fill(0);
       f[1] = 2; f[3] = 1; f[5] = 1; f[7] = 0x0a; f[8] = 0x03; f[11] = 27;
       f[20] = this.fault ? 0xff : (this.state << 4) | this.step; f[21] = this.fault || (this.state === 0xc ? 3 : this.state ? this.mode : 0);
-      f[22] = this.fault ? 0 : (this.state === 0xc ? this.level : this.mode === 1 ? this.temp : this.level); f[23] = 2;
+      f[18] = this.altitude || 0; f[22] = this.fault ? 0 : (this.state === 0xc ? this.level : this.mode === 1 ? this.temp : this.level); f[23] = 2;
       const v = Math.round(this.volts * 10); f[24] = v >> 8; f[25] = v & 0xff;
       const b = Math.round(this.body * 10); f[27] = (b >> 8) & 0xff; f[28] = b & 0xff;
       const r = Math.round(Math.abs(this.room) * 10); f[29] = this.room < 0 ? 1 : 0; f[30] = r >> 8; f[31] = r & 0xff;

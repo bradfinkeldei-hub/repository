@@ -127,3 +127,17 @@ test("H: real TB2S fault frame reads E-11 (carbon monoxide shutdown)", () => {
   assert.equal(s.power, "error"); assert.equal(s.fault, 11);
   assert.equal(P.H_FAULTS[11][0], "Carbon monoxide shutdown"); assert.ok(P.H_FAULTS[11][2].length >= 3);
 });
+
+test("H: high altitude mode is read from byte 18 and stepped with power 9", async () => {
+  const raw = "00 01 00 01 00 01 00 23 03 00 00 1E 00 00 01 F4 00 00 00 00 FF 0B 00 02 00 82 00 04 56 00 02 EE 00 07 08 00 00 01 00 00 00 00 FE";
+  assert.equal(P.H.parse(Uint8Array.from(raw.split(" ").map((b) => parseInt(b, 16)))).altitude, 0); // the real TB2S frame: off
+  assert.deepEqual(Array.from(P.H.altitudeStep()[0]).slice(7, 9), [0x0e, 0x04]);
+  assert.equal(P.H.altitudeStep()[0].at(-2), 9);
+  const sim = new P.SimHeaterH(); await sim.connect(); const got = []; sim.onNotify((u) => got.push(u));
+  const wait = () => new Promise((r) => setTimeout(r, 100));
+  try {
+    await sim.write(P.H.auth("0000")); await wait();
+    await sim.write(P.H.altitudeStep()[0]); await sim.write(P.H.poll()); await wait();
+    assert.equal(P.H.parse(got.pop()).altitude, 1);
+  } finally { sim.disconnect(); }
+});

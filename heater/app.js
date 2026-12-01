@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.63"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.65"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -269,6 +269,22 @@
       } finally { this.busy--; }
     }
     async stop() { await this.sendAll(this.proto.stop()); return this.poll(); }
+    // Step high altitude mode to a target (0 off, 1 mode 1, 2 mode 2), checking after each step.
+    async setAltitude(target) {
+      if (!this.proto.altitudeStep) return false;
+      this.busy++;
+      try {
+        let s = await this.poll();
+        for (let i = 0; i < 4 && s && s.altitude != null && s.altitude !== target; i++) {
+          const want = (s.altitude + 1) % 3;
+          await this.sendAll(this.proto.altitudeStep());
+          await sleep(1500); s = await this.poll();
+          this.log(`· high altitude: step → ${s ? s.altitude : "?"} (want ${target})`);
+          if (!s || s.altitude !== want) break; // didn't take one step: stop rather than guess
+        }
+        return !!s && s.altitude === target;
+      } finally { this.busy--; }
+    }
     async fan() { if (!this.proto.fan) return null; this.startAt = Date.now(); await this.sendAll(this.proto.fan()); await sleep(1200); return this.poll(); }
     // Turn off, checked: confirm the heater is shutting down, retry (and re-send the PIN) if not.
     async stopVerified() {
@@ -999,6 +1015,46 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   const POWER_TEXT = { off: "Off", starting: "Igniting", running: "Heating", cooling: "Cooling down", fan: "Fan only", error: "Fault" };
 
   // Top status bar: on/off, current level, the setting it's following, fuel left.
+  /* ---------------- Heater animation ----------------
+   * An illustration of the heater whose parts move with its status:
+   * off = grey and still · igniting = glow plug + slow fan · heating = flame, fan,
+   * fuel, hot air and exhaust (faster/bigger with the level) · cooling/fan = fan + cool air
+   * · fault = red pulse. */
+  const HART_SVG = `<svg viewBox="0 0 320 136">
+    <defs><linearGradient id="hartHot" x1="0" x2="1"><stop offset="0" stop-color="#ff5d2a"/><stop offset="1" stop-color="#ffc472"/></linearGradient>
+      <radialGradient id="hartFlame" cx="0" cy=".5" r="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".35" stop-color="#ffb547"/><stop offset="1" stop-color="#ff5d2a" stop-opacity=".1"/></radialGradient></defs>
+    <!-- housing -->
+    <rect class="body" x="30" y="22" width="210" height="78" rx="16"/>
+    <g class="part"><path d="M44 36v50M52 36v50M60 36v50"/></g>
+    <!-- fan -->
+    <g transform="translate(92 61)"><circle class="inner" r="24"/><g class="fan">
+      <path class="solid" d="M0 0 C 6 -6 14 -18 4 -21 C -2 -22 -3 -10 0 0Z"/><path class="solid" d="M0 0 C 6 -6 14 -18 4 -21 C -2 -22 -3 -10 0 0Z" transform="rotate(90)"/>
+      <path class="solid" d="M0 0 C 6 -6 14 -18 4 -21 C -2 -22 -3 -10 0 0Z" transform="rotate(180)"/><path class="solid" d="M0 0 C 6 -6 14 -18 4 -21 C -2 -22 -3 -10 0 0Z" transform="rotate(270)"/>
+      <circle r="4" class="body"/></g></g>
+    <!-- combustion chamber with flame and glow plug -->
+    <rect class="inner chamber part" x="128" y="46" width="86" height="30" rx="10"/>
+    <circle class="glow" cx="136" cy="61" r="4" fill="#ff7a2a"/>
+    <path class="flame" d="M140 61 C 160 44 190 50 206 61 C 190 72 160 78 140 61Z" fill="url(#hartFlame)"/>
+    <!-- fuel line from pump -->
+    <rect class="body" x="120" y="104" width="22" height="14" rx="4"/>
+    <path class="part" d="M142 111 H 214 V 78"/>
+    <circle class="drop" cx="146" cy="111" r="2.6"/>
+    <!-- exhaust -->
+    <path class="part" d="M200 100 V 112 Q 200 120 210 120 H 226"/>
+    <g class="smoke"><circle cx="228" cy="118" r="4"/><circle cx="228" cy="118" r="4"/><circle cx="228" cy="118" r="4"/></g>
+    <!-- hot air outlet and airflow -->
+    <path class="body" d="M240 40 H 262 Q 268 40 268 46 V 76 Q 268 82 262 82 H 240Z"/>
+    <g class="air"><path d="M272 48 Q 284 44 296 48 T 318 48"/><path d="M272 61 Q 284 57 296 61 T 318 61"/><path d="M272 74 Q 284 70 296 74 T 318 74"/></g>
+  </svg>`;
+  function heaterArt(id, power, level, max) {
+    const el = $(id); if (!el) return;
+    if (!el.firstChild) el.innerHTML = HART_SVG;
+    const st = { running: "on", starting: "starting", cooling: "cool", fan: "cool", error: "bad" }[power] || "off";
+    if (el.dataset.st !== st) el.dataset.st = st;
+    const f = level != null && max ? Math.max(0.1, Math.min(1, level / max)) : 0.6;
+    el.style.setProperty("--spin", (1.6 - f * 1.2).toFixed(2) + "s"); // level 10 ≈ 0.4 s per turn, level 1 ≈ 1.5 s
+    el.style.setProperty("--flame", (0.55 + f * 0.45).toFixed(2));
+  }
   function renderStatusBar(s) {
     const max = maxLevel();
     let state = "off", label = "Connecting…";
@@ -1011,6 +1067,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       label = { off: "Off", starting: "Igniting", running: "Heating", cooling: "Cooling down", fan: "Fan only", error: "Fault " + fcode(s.fault) }[s.power] || "On";
     }
     $("sbar").dataset.state = state;
+    heaterArt("hart", reconnecting || !s ? "off" : s.power, s && s.level, max);
     $("sbState").textContent = label;
 
     const running = s && (s.power === "running" || s.power === "starting");
@@ -1510,6 +1567,26 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   $("tankMain").onchange = () => setTankSize(+$("tankMain").value);
   $("btnFuelSet").onclick = () => $("fuelGauge").click(); bind("setBatt", "batt");
   bind("setBattV", "battV", 1); bind("setNative", "native"); bind("setProto", "proto");
+  // High altitude mode (default off). Shows what the heater reports; tapping changes it on the heater.
+  const altOn = () => heater && heater.status && heater.status.altitude != null ? heater.status.altitude > 0 : !!S.altitude;
+  async function setAltitude(on, remote = false) {
+    if (!heater || !heater.proto || !heater.proto.altitudeStep) { if (!remote) toast("High altitude mode needs a connected Hcalory heater."); return false; }
+    S.altitude = !!on; saveS();
+    if (!remote) toast(on ? "Turning high altitude mode on…" : "Turning high altitude mode off…");
+    const ok = await heater.setAltitude(on ? 1 : 0);
+    log(`· high altitude ${on ? "on" : "off"}: ${ok ? "confirmed" : "not confirmed"}`);
+    if (!remote) toast(ok ? `High altitude mode ${on ? "on" : "off"}` : "The heater didn't confirm the change. Settings → Send log.", ok ? 3000 : 8000);
+    renderAltitude();
+    return ok;
+  }
+  function renderAltitude() {
+    const el = $("setAltitude"); if (!el) return;
+    el.checked = altOn();
+    const lvl = heater && heater.status ? heater.status.altitude : null;
+    $("altNote").textContent = lvl == null ? "Off by default. For use at high elevation (roughly 5,000 ft / 1,500 m and up): adjusts the fuel for thin air."
+      : lvl === 0 ? "Off. Turn on only at high elevation (roughly 5,000 ft / 1,500 m and up)." : `On (heater mode ${lvl}). Adjusts the fuel for thin air.`;
+  }
+  $("setAltitude").addEventListener("change", (e) => setAltitude(e.target.checked));
   bind("setHUnit", "hUnit"); bind("setPin", "pin"); bind("setAll", "showAll"); bind("setRoom", "room");
   bind("setGUnit", "gUnit");
   $("setGUnit").addEventListener("change", () => { if (S.gwifi) gcloud.start(S.gwifi.key, S.gwifi, S.gUnit); });
@@ -1578,7 +1655,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   $("btnHow").onclick = () => { renderHow(); $("how").hidden = false; };
   $("btnHowClose").onclick = () => ($("how").hidden = true);
   $("how").addEventListener("click", (e) => { if (e.target.id === "how") $("how").hidden = true; });
-  $("btnSettings").onclick = () => { $("settings").hidden = false; log("· settings opened"); aiLoad(); };
+  $("btnSettings").onclick = () => { $("settings").hidden = false; log("· settings opened"); aiLoad(); renderAltitude(); };
   $("btnClose").onclick = () => ($("settings").hidden = true);
   $("settings").addEventListener("click", (e) => { if (e.target.id === "settings") $("settings").hidden = true; });
   $("btnCopyLog2").onclick = () => $("btnCopyLog").onclick();
@@ -1688,7 +1765,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
         const running = s && s.power === "running";
         const lo = Math.max(1, S.minLevel || 2);
         return {
-          version: VERSION, unit: S.unit, bodyC: s && s.power !== "off" ? bodyC() : null, hum: useGovee() && govee.hum != null ? Math.round(govee.hum) : null,
+          version: VERSION, unit: S.unit, altitude: s && s.altitude != null ? s.altitude : null, bodyC: s && s.power !== "off" ? bodyC() : null, hum: useGovee() && govee.hum != null ? Math.round(govee.hum) : null,
           heaterRoomC: s && s.ambient != null ? (heaterUnit() === "F" ? fToC(s.ambient) : s.ambient) : null,
           runH: +(stats.runSec / 3600).toFixed(1), todayH: +(today.sec / 3600).toFixed(1), todayL: +today.L.toFixed(2), weekH: +(week.sec / 3600).toFixed(1), weekL: +week.L.toFixed(2),
           lowH: +(stats.lowSec / 3600).toFixed(1), coachH: S.coachHours, cleanMins: S.cleanMins, minLevel: lo, tankGal: S.tankGal,
@@ -1721,6 +1798,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     } else if (c.action === "target" && +c.value >= 4 && +c.value <= 32) { S.targetC = +c.value; S.mode = "thermo"; }
     else if (c.action === "mode" && (c.value === "thermo" || c.value === "manual")) S.mode = c.value;
     else if (c.action === "clean" && s && s.power === "running" && !clean) { await beginClean("burn"); }
+    else if (c.action === "altitude" && (c.value === 0 || c.value === 1)) { await setAltitude(c.value === 1, true); }
     else if (c.action === "cleanstop" && clean) {
       if (clean.kind === "burn") { clean = null; store.set("clean", null); $("clean").hidden = true; lastThermo = 0; }
       else { await turnOff(); } // a shutdown burn-off asked to stop early: just turn off now
@@ -2122,6 +2200,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       state = "clean"; label = `Clean shutdown · ${Math.max(1, Math.ceil(left / 60000))} min`;
     }
     $("awBar").dataset.state = state; $("awState").textContent = label;
+    heaterArt("awHart", stale || !st.connected ? "off" : st.power, st.level, st.max || 10);
     $("awLevel").innerHTML = stale ? `as of ${hl.ago}` : !st.connected ? "No live data" : st.power === "fan" ? (st.level != null ? `Fan <b>${st.level}</b><small> / ${max}</small>` : "Fan · no fuel") : st.power === "error" ? "Needs attention" : on && st.level != null ? `Level <b>${st.level}</b><small> / ${max}</small>` : on && st.setpoint != null ? `Heater set <b>${st.setpoint}°</b>` : st.mode === "manual" ? `Runs level ${st.manualLevel || "—"}` : `Runs level ${st.hold}–${st.top}`;
     const segs = $("awSegs"); if (segs.children.length !== max) segs.innerHTML = "<i></i>".repeat(max);
     const segL = !stale && st.connected && (on || st.power === "fan") && st.level != null ? st.level : null;
