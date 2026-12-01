@@ -181,6 +181,14 @@ export default {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/remote/")) return remote(request, env, url.pathname.slice("/remote/".length));
     if (url.pathname.startsWith("/mcp/") || url.pathname === "/mcp") return assistant.mcp(request, env, url);
+    // Heater picture for the status animation: stored privately in this site's own storage
+    // (not in the public code). Missing → 404, and the app falls back to its drawing.
+    if (url.pathname === "/art/heater.jpg" && request.method === "GET") {
+      const v = kv(env) && (await kv(env).get("art:heater"));
+      if (!v) return new Response("Not found", { status: 404 });
+      const bin = Uint8Array.from(atob(v), (c) => c.charCodeAt(0));
+      return new Response(bin, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=86400" } });
+    }
     if (url.pathname.startsWith("/api/")) return assistant.api(request, env, url);
     // Troubleshooting logs: write-only from the app (read via the Cloudflare dashboard/API, never from the site).
     if (url.pathname === "/diag" && request.method === "POST") {

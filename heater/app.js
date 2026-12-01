@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.66"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.68"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1035,7 +1035,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       <clipPath id="hhCut"><path d="M70 52 H 300 L 300 142 H 70 Z"/></clipPath><clipPath id="hhChamber"><rect x="178" y="82" width="114" height="40" rx="5"/></clipPath>
     </defs>
     <!-- intake air -->
-    <g class="intake"><path d="M2 78 H 40"/><path d="M0 95 H 40"/><path d="M2 112 H 40"/></g>
+    <g class="intake" opacity="0"><path d="M2 78 H 40"/><path d="M0 95 H 40"/><path d="M2 112 H 40"/></g>
     <!-- main housing (3/4 view) -->
     <path d="M58 46 L 92 26 H 318 L 300 46 Z" fill="url(#hhTop)"/>
     <path d="M300 46 L 318 26 L 352 60 V 136 L 320 160 H 300 Z" fill="#1b1c20"/>
@@ -1046,7 +1046,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     <g clip-path="url(#hhCut)">
       <!-- heat exchanger fins (top) -->
       <g stroke="#3c4046" stroke-width="3">${Array.from({ length: 15 }, (_, i) => `<line x1="${196 + i * 7}" y1="56" x2="${196 + i * 7}" y2="76"/>`).join("")}</g>
-      <g class="fins-hot" stroke="#ff7a2a" stroke-width="3">${Array.from({ length: 15 }, (_, i) => `<line x1="${196 + i * 7}" y1="64" x2="${196 + i * 7}" y2="76"/>`).join("")}</g>
+      <g class="fins-hot" opacity="0" stroke="#ff7a2a" stroke-width="3">${Array.from({ length: 15 }, (_, i) => `<line x1="${196 + i * 7}" y1="64" x2="${196 + i * 7}" y2="76"/>`).join("")}</g>
       <!-- motor + blower housing -->
       <rect x="108" y="64" width="58" height="56" rx="8" fill="url(#hhMotor)"/>
       <rect x="116" y="58" width="16" height="10" rx="2" fill="#5a5f66"/><rect x="138" y="58" width="16" height="10" rx="2" fill="#5a5f66"/>
@@ -1055,13 +1055,13 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       <path d="M140 120 C 150 132 172 132 186 126" stroke="#8a8f97" stroke-width="1.4" fill="none"/>
       <!-- combustion chamber (cylinder) -->
       <rect x="176" y="80" width="118" height="44" rx="6" fill="url(#hhTube)"/>
-      <g clip-path="url(#hhChamber)"><g class="flame"><rect x="186" y="84" width="108" height="36" rx="5" fill="url(#hhFire)"/><ellipse cx="196" cy="102" rx="60" ry="18" fill="url(#hhCore)"/></g></g>
+      <g clip-path="url(#hhChamber)"><g class="flame" opacity="0"><rect x="186" y="84" width="108" height="36" rx="5" fill="url(#hhFire)"/><ellipse cx="196" cy="102" rx="60" ry="18" fill="url(#hhCore)"/></g></g>
       <ellipse cx="186" cy="102" rx="9" ry="21" fill="#4a4e55" stroke="#6b7078" stroke-width="1.5"/>
       <g fill="#b85a1e">${[[-12, 0], [-6, -10], [6, -10], [12, 0], [6, 10], [-6, 10], [0, 0]].map(([dy, dx]) => `<circle cx="${186 + dx * 0.35}" cy="${102 + dy}" r="1.8"/>`).join("")}</g>
-      <rect class="glowplug" x="170" y="99" width="14" height="6" rx="2" fill="#ff6a1a"/>
+      <rect class="glowplug" opacity="0" x="170" y="99" width="14" height="6" rx="2" fill="#ff6a1a"/>
       <!-- fuel line -->
       <path d="M90 136 H 176 V 120" stroke="#6d7279" stroke-width="2.2" fill="none"/>
-      <circle class="drop" cx="96" cy="136" r="2.6"/>
+      <circle class="drop" opacity="0" cx="96" cy="136" r="2.6"/>
     </g>
     <!-- intake end cap with fan -->
     <ellipse cx="62" cy="95" rx="20" ry="50" fill="#1d1e22" stroke="#3b3e44" stroke-width="2"/>
@@ -1073,23 +1073,109 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     <path d="M300 74 L 352 70 V 124 L 300 120 Z" fill="url(#hhNozzle)"/>
     <ellipse cx="352" cy="97" rx="12" ry="27" fill="#0d0e10" stroke="#3a3d43" stroke-width="3"/>
     <!-- airflow out -->
-    <g class="hot"><path d="M362 82 Q 384 78 404 84 T 420 82"/><path d="M364 97 Q 386 93 406 99 T 420 97"/><path d="M362 112 Q 384 108 404 114 T 420 112"/></g>
-    <g class="cold"><path d="M362 84 H 420"/><path d="M364 97 H 420"/><path d="M362 110 H 420"/></g>
+    <g class="hot" opacity="0"><path d="M362 82 Q 384 78 404 84 T 420 82"/><path d="M364 97 Q 386 93 406 99 T 420 97"/><path d="M362 112 Q 384 108 404 114 T 420 112"/></g>
+    <g class="cold" opacity="0"><path d="M362 84 H 420"/><path d="M364 97 H 420"/><path d="M362 110 H 420"/></g>
     <!-- exhaust -->
     <path d="M240 160 V 168 Q 240 174 248 174 H 268" stroke="#4a4e55" stroke-width="5" fill="none" stroke-linecap="round"/>
     <g class="smoke"><circle cx="272" cy="172" r="4"/><circle cx="272" cy="172" r="4"/><circle cx="272" cy="172" r="4"/></g>
     <!-- fault warning -->
-    <rect class="warn" x="56" y="24" width="300" height="140" rx="16" fill="none" stroke="#ff5d5d" stroke-width="3"/>
+    <rect class="warn" opacity="0" x="56" y="24" width="300" height="140" rx="16" fill="none" stroke="#ff5d5d" stroke-width="3"/>
   </svg>`;
+  // Photo version: the owner's heater picture (served privately from this site) with
+  // animated glow, fan and airflow drawn over it. Same part names as the drawing.
+  const HART_PHOTO = `<svg viewBox="0 0 760 325" role="img">
+    <defs>
+      <filter id="hpGray"><feColorMatrix type="saturate" values="0"/></filter>
+      <radialGradient id="hpFire" cx=".2" cy=".5" r=".85"><stop offset="0" stop-color="#fff0b8" stop-opacity=".95"/><stop offset=".35" stop-color="#ffab3d" stop-opacity=".75"/><stop offset="1" stop-color="#ff5a14" stop-opacity="0"/></radialGradient>
+      <radialGradient id="hpPlate" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#ff6a1a" stop-opacity="0"/></radialGradient>
+      <radialGradient id="hpFins" cx=".5" cy=".7" r=".5"><stop offset="0" stop-color="#ff7a2a" stop-opacity=".6"/><stop offset="1" stop-color="#ff7a2a" stop-opacity="0"/></radialGradient>
+      <radialGradient id="hpGlow" cx=".45" cy=".5" r=".5"><stop offset="0" stop-color="#ffcf6e" stop-opacity=".85"/><stop offset=".55" stop-color="#ff8a2a" stop-opacity=".45"/><stop offset="1" stop-color="#ff5a14" stop-opacity="0"/></radialGradient>
+      <clipPath id="hpCap"><ellipse cx="57" cy="150" rx="22" ry="78"/></clipPath>
+      <clipPath id="hpTube"><rect x="302" y="98" width="130" height="126" rx="10"/></clipPath>
+      <linearGradient id="hhAir" x1="0" x2="1"><stop offset="0" stop-color="#ff7a2a" stop-opacity=".95"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></linearGradient>
+    </defs>
+    <g class="photo"><rect width="760" height="325" fill="#1f2025"/><image href="art/heater.jpg" x="0" y="0" width="650" height="325"/></g>
+    <g class="intake" opacity="0"><path d="M0 112 H 28"/><path d="M0 150 H 26"/><path d="M0 188 H 28"/></g>
+    <g clip-path="url(#hpCap)"><g transform="translate(57 150) scale(.28 1) translate(-57 -150)">
+      <g class="fan">${Array.from({ length: 7 }, (_, i) => `<path d="M57 150 C 66 136 76 106 66 90 C 58 84 50 104 57 150Z" fill="rgba(205,215,230,.22)" transform="rotate(${i * (360 / 7)} 57 150)"/>`).join("")}</g>
+    </g></g>
+    <g class="fins-hot" opacity="0" style="mix-blend-mode:screen"><ellipse cx="400" cy="58" rx="56" ry="22" fill="url(#hpFins)"/></g>
+    <g class="flame" opacity="0" style="mix-blend-mode:screen"><g clip-path="url(#hpTube)"><ellipse cx="362" cy="160" rx="86" ry="74" fill="url(#hpGlow)"/></g><ellipse cx="318" cy="160" rx="18" ry="36" fill="url(#hpPlate)" opacity=".8"/></g>
+    <ellipse class="glowplug" opacity="0" cx="304" cy="160" rx="7" ry="7" fill="#ffb547" style="mix-blend-mode:screen"/>
+    <g class="hot" opacity="0"><path d="M622 178 Q 660 172 700 180 T 760 178"/><path d="M628 215 Q 666 209 706 217 T 760 215"/><path d="M622 252 Q 660 246 700 254 T 760 252"/></g>
+    <g class="cold" opacity="0"><path d="M622 180 H 760"/><path d="M628 215 H 760"/><path d="M622 250 H 760"/></g>
+    <rect class="warn" opacity="0" x="20" y="20" width="620" height="290" rx="22" fill="none" stroke="#ff5d5d" stroke-width="5"/>
+  </svg>`;
+  let artPhoto = null; // null = unknown, true = picture available, false = use the drawing
+  (() => { const im = new Image(); im.onload = () => { artPhoto = true; for (const k of Object.keys(ART)) { ART[k].el.innerHTML = ""; heaterArt(k, ART[k].power, ART[k].level, ART[k].max); } }; im.onerror = () => (artPhoto = false); im.src = "art/heater.jpg"; })();
+  // Each part is moved frame by frame from here (not CSS animation), so it runs in
+  // every browser, including Bluefy and iOS Low Power Mode.
+  const ART = {};
   function heaterArt(id, power, level, max) {
     const el = $(id); if (!el) return;
-    if (!el.firstChild) el.innerHTML = HART_SVG;
+    if (!el.firstChild) {
+      const photoMode = artPhoto === true;
+      el.innerHTML = photoMode ? HART_PHOTO : HART_SVG;
+      el.classList.toggle("photo", photoMode);
+      const q = (sel) => el.querySelector(sel), qa = (sel) => [...el.querySelectorAll(sel)];
+      ART[id] = { el, fan: q(".fan"), flame: q(".flame"), plug: q(".glowplug"), fins: q(".fins-hot"), hot: q(".hot"), cold: q(".cold"), intake: q(".intake"),
+        hotP: qa(".hot path"), coldP: qa(".cold path"), inP: qa(".intake path"), smoke: q(".smoke"), puffs: qa(".smoke circle"), drop: q(".drop"), warn: q(".warn"), photo: q(".photo"),
+        g: photoMode ? { fan: [56, 150], flame: [318, 160] } : { fan: [88, 95], flame: [186, 102] },
+        a: 0, off: 0, inOff: 0, t: 0, fade: {} };
+    }
     const st = { running: "on", starting: "starting", cooling: "cool", fan: "cool", error: "bad" }[power] || "off";
-    if (el.dataset.st !== st) el.dataset.st = st;
-    const f = level != null && max ? Math.max(0.1, Math.min(1, level / max)) : 0.6;
-    el.style.setProperty("--spin", (1.0 - f * 0.75).toFixed(2) + "s"); // level 10 ≈ 0.25 s per turn, level 1 ≈ 0.9 s
-    el.style.setProperty("--glow", (0.55 + f * 0.45).toFixed(2));
+    const A = ART[id]; A.st = st; el.dataset.st = st; A.power = power; A.level = level; A.max = max;
+    if (A.photo) { A.photo.setAttribute("filter", st === "off" ? "url(#hpGray)" : "");  }
+    A.f = level != null && max ? Math.max(0.1, Math.min(1, level / max)) : 0.6;
+    artKick();
   }
+  let artRaf = 0, artLast = 0;
+  function artKick() { if (!artRaf) { artLast = 0; artRaf = requestAnimationFrame(artFrame); } }
+  const ease = (A, k, target, dt, rate = 3) => (A.fade[k] = (A.fade[k] ?? 0) + (target - (A.fade[k] ?? 0)) * Math.min(1, dt * rate));
+  function artFrame(now) {
+    artRaf = 0;
+    const dt = artLast ? Math.min(0.1, (now - artLast) / 1000) : 0.016; artLast = now;
+    let busy = false;
+    for (const A of Object.values(ART)) {
+      if (!A.el.isConnected || A.el.offsetParent === null) continue; // hidden screen: skip
+      const st = A.st, on = st === "on", start = st === "starting", cool = st === "cool";
+      A.t += dt;
+      // fan speed in turns per second: level 10 ≈ 4, level 1 ≈ 1.2; starting slow; cooling medium
+      const tps = on ? 1 + A.f * 3 : start ? 0.6 : cool ? 1.6 : 0;
+      const fanV = ease(A, "fan", tps, dt, 1.5);
+      A.a = (A.a + fanV * 360 * dt) % 360;
+      A.fan.setAttribute("transform", `rotate(${A.a.toFixed(1)} ${A.g.fan[0]} ${A.g.fan[1]})`);
+      // flame: brightness follows level, flickers
+      const flick = 0.85 + 0.15 * Math.sin(A.t * 23) * Math.sin(A.t * 9.7);
+      const flameT = on ? (0.55 + A.f * 0.45) * flick : start ? 0.35 * flick : cool ? 0.08 : 0;
+      const fl = ease(A, "flame", flameT, dt, 4);
+      A.flame.setAttribute("opacity", fl.toFixed(2));
+      const sx = 0.94 + 0.06 * flick;
+      A.flame.setAttribute("transform", `translate(${A.g.flame[0]} ${A.g.flame[1]}) scale(${sx.toFixed(3)} ${(0.97 + 0.03 * flick).toFixed(3)}) translate(${-A.g.flame[0]} ${-A.g.flame[1]})`);
+      A.plug.setAttribute("opacity", ease(A, "plug", start ? 0.6 + 0.4 * Math.sin(A.t * 7) : on ? 0.25 : 0, dt, 5).toFixed(2));
+      A.fins.setAttribute("opacity", ease(A, "fins", on ? (0.4 + A.f * 0.5) * (0.8 + 0.2 * Math.sin(A.t * 2)) : 0, dt, 1).toFixed(2));
+      // airflow
+      A.off -= dt * (40 + fanV * 30); A.inOff -= dt * (20 + fanV * 18);
+      A.hot.setAttribute("opacity", ease(A, "hot", on ? 1 : 0, dt, 2).toFixed(2));
+      A.cold.setAttribute("opacity", ease(A, "cold", cool ? 0.85 : 0, dt, 2).toFixed(2));
+      A.intake.setAttribute("opacity", ease(A, "in", on || start || cool ? 1 : 0, dt, 2).toFixed(2));
+      A.hotP.forEach((p, i) => p.setAttribute("stroke-dashoffset", (A.off + i * 13).toFixed(1)));
+      A.coldP.forEach((p, i) => p.setAttribute("stroke-dashoffset", (A.off + i * 11).toFixed(1)));
+      A.inP.forEach((p, i) => p.setAttribute("stroke-dashoffset", (A.inOff + i * 5).toFixed(1)));
+      // exhaust puffs and fuel drop
+      const smk = ease(A, "smk", on ? 1 : 0, dt, 2);
+      if (A.smoke) A.puffs.forEach((c, i) => { const ph = ((A.t / 2.2) + i / 3) % 1;
+        c.setAttribute("cx", (272 + ph * 20).toFixed(1)); c.setAttribute("cy", (172 - ph * 4).toFixed(1));
+        c.setAttribute("r", (2 + ph * 6).toFixed(1)); c.setAttribute("opacity", (smk * 0.6 * (1 - ph)).toFixed(2)); });
+      const dph = (A.t / 1.1) % 1;
+      if (A.drop) A.drop.setAttribute("cx", (96 + dph * 76).toFixed(1));
+      if (A.drop) A.drop.setAttribute("opacity", (ease(A, "drop", on ? 1 : 0, dt, 3) * (dph < 0.1 ? dph * 10 : dph > 0.9 ? (1 - dph) * 10 : 1)).toFixed(2));
+      A.warn.setAttribute("opacity", st === "bad" ? (0.45 + 0.45 * Math.sin(A.t * 5)).toFixed(2) : "0");
+      if (st !== "off" || fanV > 0.01 || fl > 0.01) busy = true;
+    }
+    if (busy && !document.hidden) artRaf = requestAnimationFrame(artFrame);
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) artKick(); });
   function renderStatusBar(s) {
     const max = maxLevel();
     let state = "off", label = "Connecting…";
