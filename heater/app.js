@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.71"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.72"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -911,7 +911,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   setInterval(tick, 1000);
 
   /* ---------------- Rendering ---------------- */
-  const CX = 150, CY = 150, R = 118, A0 = 135, SWEEP = 270;
+  const CX = 150, CY = 150, R = 112, A0 = 135, SWEEP = 270;
   const pt = (deg) => { const r = (deg * Math.PI) / 180; return [CX + R * Math.cos(r), CY + R * Math.sin(r)]; };
   const arcPath = (a, b) => {
     const [x1, y1] = pt(a), [x2, y2] = pt(b);
@@ -919,29 +919,61 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   };
   const frac = (v) => { const [lo, hi] = range(); return Math.max(0, Math.min(1, (v - lo) / (hi - lo))); };
 
+  // One dial, two modes: Thermostat = smooth amber ring (set a temperature);
+  // Gear Power = 10 red-orange segments (pick a fixed gear).
+  const gearMax = () => maxLevel();
+  const gearLevel = () => Math.max(1, Math.min(gearMax(), S.level || (heater && heater.status && heater.status.level) || 5));
+  const segAngles = (i, n) => { const g = 3.2; return [A0 + (i * SWEEP) / n + g / 2, A0 + ((i + 1) * SWEEP) / n - g / 2]; };
   function renderDial() {
-    const v = show(S.targetC);
-    const a = A0 + SWEEP * frac(v);
-    $("track").setAttribute("d", arcPath(A0, A0 + SWEEP));
-    const d = a - A0 < 0.5 ? "" : arcPath(A0, a);
-    $("arc").setAttribute("d", d);
-    $("arcGlow").setAttribute("d", d);
-    $("arcGlow").style.opacity = isOn(heater && heater.status) ? 0.55 : 0;
-    const [kx, ky] = pt(a);
-    $("knob").setAttribute("cx", kx); $("knob").setAttribute("cy", ky);
-    $("dTemp").textContent = v + "°";
-    $("dLabel").textContent = drag || Date.now() < settleUntil ? "SETTING…" : "SET TO";
-    $("dial").setAttribute("aria-valuenow", v);
+    const manual = S.mode === "manual";
+    $("dial").dataset.mode = manual ? "manual" : "thermo";
+    $("dial").setAttribute("aria-label", manual ? "Gear power" : "Target temperature");
+    const endAt = (deg) => { const r = R + 22, d = (deg * Math.PI) / 180; return [CX + r * Math.cos(d), CY + r * Math.sin(d) + 4]; };
+    const [mx, my] = endAt(A0 + 4), [Mx, My] = endAt(A0 + SWEEP - 4);
+    $("dMin").setAttribute("x", mx.toFixed(1)); $("dMin").setAttribute("y", my.toFixed(1));
+    $("dMax").setAttribute("x", Mx.toFixed(1)); $("dMax").setAttribute("y", My.toFixed(1));
+    if (manual) {
+      const n = gearMax(), lvl = gearLevel(), g = $("gearSegs");
+      if (g.childElementCount !== n) g.innerHTML = Array.from({ length: n }, (_, i) => { const [a1, a2] = segAngles(i, n); const [x1, y1] = pt(a1), [x2, y2] = pt(a2);
+        return `<path d="M${x1.toFixed(2)} ${y1.toFixed(2)} A${R} ${R} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}"/>`; }).join("");
+      [...g.children].forEach((p, i) => p.classList.toggle("on", i < lvl));
+      const [a1, a2] = segAngles(lvl - 1, n), [kx, ky] = pt((a1 + a2) / 2);
+      $("knob").setAttribute("cx", kx); $("knob").setAttribute("cy", ky);
+      $("dLabel").textContent = "GEAR POWER";
+      $("dTemp").innerHTML = `${lvl}<tspan dx="4"> / ${n}</tspan>`;
+      $("dMin").textContent = "1"; $("dMax").textContent = String(n);
+      $("dial").setAttribute("aria-valuenow", lvl);
+    } else {
+      const v = show(S.targetC), a = A0 + SWEEP * frac(v);
+      $("track").setAttribute("d", arcPath(A0, A0 + SWEEP));
+      const d = a - A0 < 0.5 ? "" : arcPath(A0, a);
+      $("arc").setAttribute("d", d); $("arcGlow").setAttribute("d", d);
+      $("arcGlow").style.opacity = isOn(heater && heater.status) ? 0.5 : 0;
+      const [kx, ky] = pt(a);
+      $("knob").setAttribute("cx", kx); $("knob").setAttribute("cy", ky);
+      $("dTemp").textContent = v + "°";
+      $("dLabel").textContent = drag || Date.now() < settleUntil ? "SETTING…" : "THERMOSTAT";
+      const [lo, hi] = range(); $("dMin").textContent = lo + "°"; $("dMax").textContent = hi + "°";
+      $("dial").setAttribute("aria-valuenow", v);
+    }
     const room = ambientC();
     if (room == null) { $("dRoom").textContent = "Room —"; $("roomDot").style.display = "none"; }
     else {
-      $("dRoom").textContent = "Room " + show(room) + "°" +
-        (useGovee() ? (govee.hum != null ? " · " + Math.round(govee.hum) + "%" : "") + " · Govee" : S.room === "govee" ? " · heater" : "");
+      $("dRoom").textContent = "Room " + show(room) + "°";
       const [rx, ry] = pt(A0 + SWEEP * frac(show(room)));
       $("roomDot").style.display = ""; $("roomDot").setAttribute("cx", rx); $("roomDot").setAttribute("cy", ry);
     }
     renderOutside();
     markPresets();
+  }
+  // Gear Power: change the fixed gear (sent to the heater shortly after you stop changing it).
+  let gearTimer = null;
+  function setGear(l) {
+    l = Math.max(1, Math.min(gearMax(), Math.round(l)));
+    if (l === S.level && S.mode === "manual") return;
+    S.mode = "manual"; S.level = l; saveS(); renderDial(); renderStatusBar(heater && heater.status);
+    clearTimeout(gearTimer);
+    gearTimer = setTimeout(() => { if (heater && heater.proto && isOn(heater.status)) heater.ensureMode("gear").then(() => heater.stepTo(S.level)); }, drag ? 900 : 500);
   }
 
   // Preset buttons: the built-in four (Standard style) + your saved tunes + "＋ Custom".
@@ -1196,8 +1228,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     }
     $("sbar").dataset.state = state;
     heaterArt("dialArt", reconnecting || !s ? "off" : s.power, s && s.level, max); // in the thermostat dial
-    $("hart").hidden = S.mode !== "manual"; // status card shows it only when the dial isn't on screen
-    heaterArt("hart", reconnecting || !s ? "off" : s.power, s && s.level, max);
+    $("sbar").dataset.mode = S.mode;
     $("sbState").textContent = label;
 
     const running = s && (s.power === "running" || s.power === "starting");
@@ -1232,8 +1263,8 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
 
   function render() {
     const s = heater && heater.status;
-    $("thermoView").hidden = S.mode !== "thermo";
-    $("manualView").hidden = S.mode !== "manual";
+    $("thermoView").hidden = false; // one dial for both modes
+    $("manualView").hidden = true;
     $("presetBox").hidden = S.mode !== "thermo";
     document.querySelectorAll(".seg-btn[data-mode]").forEach((b) => b.classList.toggle("on", b.dataset.mode === S.mode));
     renderDial(); renderManual();
@@ -1371,7 +1402,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   };
   dial.addEventListener("pointerdown", (e) => {
     dial.setPointerCapture(e.pointerId);
-    drag = { x: e.clientX, y: e.clientY, a: angleAt(e), v: show(S.targetC), live: false };
+    drag = { x: e.clientX, y: e.clientY, a: angleAt(e), v: S.mode === "manual" ? gearLevel() : show(S.targetC), live: false, e };
   });
   dial.addEventListener("pointermove", (e) => {
     if (!drag) return;
@@ -1382,19 +1413,37 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     const a = angleAt(e);
     let d = a - drag.a; if (d > 180) d -= 360; if (d < -180) d += 360;
     drag.a = a;
+    if (S.mode === "manual") { // gears: one segment per segment's width of turning
+      drag.v = Math.max(1, Math.min(gearMax(), drag.v + ((gearMax() - 1) * d) / SWEEP));
+      if (Math.round(drag.v) !== gearLevel()) setGear(drag.v);
+      return;
+    }
     const [lo, hi] = range();
     drag.v = Math.max(lo, Math.min(hi, drag.v + ((hi - lo) * d / SWEEP) * DIAL_SPEED));
     if (Math.round(drag.v) !== show(S.targetC)) setTarget(drag.v);
   });
-  const endDrag = () => { if (drag && drag.live) settleUntil = Date.now() + SETTLE_MS; drag = null; renderDial(); };
+  const endDrag = (e) => {
+    // Gear Power: a tap on a segment picks that gear.
+    if (drag && !drag.live && S.mode === "manual" && e && e.type === "pointerup") {
+      const r = dial.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * 300 - CX, y = ((e.clientY - r.top) / r.height) * 300 - CY;
+      const dist = Math.hypot(x, y);
+      if (dist > R - 22 && dist < R + 22) {
+        const rel = ((Math.atan2(y, x) * 180) / Math.PI - A0 + 720) % 360;
+        if (rel <= SWEEP) setGear(Math.floor((rel / SWEEP) * gearMax()) + 1);
+      }
+    }
+    if (drag && drag.live && S.mode !== "manual") settleUntil = Date.now() + SETTLE_MS;
+    drag = null; renderDial();
+  };
   dial.addEventListener("pointerup", endDrag);
   dial.addEventListener("pointercancel", endDrag);
+  const bump = (k) => (S.mode === "manual" ? setGear(gearLevel() + k) : setTarget(show(S.targetC) + k));
   dial.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowUp" || e.key === "ArrowRight") setTarget(show(S.targetC) + 1);
-    if (e.key === "ArrowDown" || e.key === "ArrowLeft") setTarget(show(S.targetC) - 1);
+    if (e.key === "ArrowUp" || e.key === "ArrowRight") bump(1);
+    if (e.key === "ArrowDown" || e.key === "ArrowLeft") bump(-1);
   });
-  $("plus").onclick = () => setTarget(show(S.targetC) + 1);
-  $("minus").onclick = () => setTarget(show(S.targetC) - 1);
+  $("plus").onclick = () => bump(1);
+  $("minus").onclick = () => bump(-1);
   $("presets").addEventListener("click", (e) => {
     const b = e.target.closest(".preset"); if (!b) return;
     if (b.dataset.new) return openTuner("new");
@@ -1413,7 +1462,13 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     saveS(); renderPresets(); render(); toast("Sleep, Comfort and Boost reset");
   };
 
-  document.querySelectorAll(".seg-btn[data-mode]").forEach((b) => (b.onclick = () => { S.mode = b.dataset.mode; saveS(); lastThermo = 0; render(); }));
+  document.querySelectorAll(".seg-btn[data-mode]").forEach((b) => (b.onclick = () => {
+    // Switching to Gear Power while heating: start from the gear it's running now (no jump).
+    if (b.dataset.mode === "manual" && S.mode !== "manual" && heater && heater.status && heater.status.level) S.level = heater.status.level;
+    const toGear = b.dataset.mode === "manual" && S.mode !== "manual";
+    S.mode = b.dataset.mode; saveS(); lastThermo = 0; render();
+    if (toGear && heater && heater.proto && isOn(heater.status)) heater.ensureMode("gear").then(() => heater.stepTo(gearLevel()));
+  }));
 
   $("bars").addEventListener("click", (e) => {
     const b = e.target.closest(".bar"); if (!b || !heater || !heater.proto) return;
@@ -2523,7 +2578,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   function renderOutside() {
     const el = $("dOut"); if (!el) return;
     const city = S.outside && S.outside.city ? " · " + S.outside.city.slice(0, 18) : "";
-    el.textContent = outFresh() ? "Outside " + show(out.c) + "°" + city : "";
+    el.textContent = outFresh() ? "Outside " + show(out.c) + "°" : "";
   }
   async function outsideFetch() {
     if (!S.outside) return;

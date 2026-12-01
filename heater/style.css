@@ -125,13 +125,13 @@ h1 { font-weight: 300; font-size: 44px; letter-spacing: -.02em; margin: 14px 0 4
 /* ---------- Dial ---------- */
 .dial-wrap { display: flex; align-items: center; justify-content: center; margin: 8px -6px 0; }
 .dial { width: min(78vw, 320px); height: auto; touch-action: none; user-select: none; outline: none; }
-.track { fill: none; stroke: var(--surface-2); stroke-width: 14; stroke-linecap: round; }
-.arc { fill: none; stroke: url(#ember); stroke-width: 14; stroke-linecap: round; }
-.arc-glow { fill: none; stroke: url(#ember); stroke-width: 14; stroke-linecap: round; opacity: .55; }
+.track { fill: none; stroke: var(--surface-2); stroke-width: 20; stroke-linecap: round; }
+.arc { fill: none; stroke: url(#ember); stroke-width: 20; stroke-linecap: round; }
+.arc-glow { fill: none; stroke: url(#ember); stroke-width: 20; stroke-linecap: round; opacity: .55; }
 .knob { fill: var(--knob); stroke: var(--line-strong); stroke-width: 1; filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
 .room-dot { fill: var(--cool); }
 .d-label { fill: var(--muted); font-size: 11px; letter-spacing: .22em; text-anchor: middle; }
-.d-temp { fill: var(--text); font-size: 34px; font-weight: 300; text-anchor: middle; letter-spacing: -.03em; }
+.d-temp { fill: #f2f0ec; font-size: 36px; font-weight: 300; text-anchor: middle; letter-spacing: -.03em; }
 .d-room { fill: var(--muted); font-size: 14px; text-anchor: middle; }
 .step {
   width: 48px; height: 48px; flex: none; border-radius: 50%; border: 1px solid var(--line);
@@ -618,3 +618,27 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 :is(.hart, .dial-art) .drop { fill: #e9b04a; }
 .dial-art { pointer-events: none; }
 .dial-art .hot path { stroke-width: 7; } .dial-art .cold path { stroke-width: 6; } .dial-art .intake path { stroke-width: 4; }
+
+/* ---------- Integrated dial: Thermostat (smooth amber ring) / Gear Power (10 red-orange segments) ---------- */
+.dial-wrap { position: relative; padding-bottom: 6px; }
+.d-disc { fill: url(#discGrad); stroke: #2c2f35; stroke-width: 1.2; }
+.dial .d-label { font-size: 10.5px; letter-spacing: .24em; font-weight: 600; fill: #ffb45a; }
+.dial[data-mode="manual"] .d-label { fill: #ff8a5a; }
+.dial .d-room { fill: #d6d3cd; font-size: 11px; }
+.dial .d-out { fill: #a3a19c; font-size: 10px; }
+.dial .d-temp tspan { fill: #a3a19c; font-size: 16px; }
+.d-end { fill: var(--muted); font-size: 11px; text-anchor: middle; }
+.knob { stroke: #ffa13a; stroke-width: 3; }
+.dial[data-mode="manual"] .knob { stroke: #ff5a1f; }
+.dial[data-mode="manual"] .track, .dial[data-mode="manual"] .arc, .dial[data-mode="manual"] .arc-glow, .dial[data-mode="manual"] .room-dot { display: none; }
+.dial[data-mode="thermo"] #gearSegs { display: none; }
+#gearSegs path { fill: none; stroke-width: 18; stroke: var(--surface-2); transition: stroke .2s ease; }
+#gearSegs path.on { stroke: url(#gearGrad); stroke-width: 20; }
+.dmodes { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); white-space: nowrap; }
+.dmodes .seg-btn { flex: none; padding: 9px 14px; font-size: 13.5px; font-weight: 600; }
+.dmodes .dm-t.on { background: rgba(255,161,58,.16); color: #ffb45a; box-shadow: inset 0 0 0 1px rgba(255,161,58,.5); }
+.dmodes .dm-g.on { background: rgba(232,48,28,.16); color: #ff7a4a; box-shadow: inset 0 0 0 1px rgba(255,90,31,.55); }
+:root[data-theme="light"] .dmodes .dm-t.on { color: #b5590a; } :root[data-theme="light"] .dmodes .dm-g.on { color: #c2340f; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .dmodes .dm-t.on { color: #b5590a; } :root:not([data-theme="dark"]) .dmodes .dm-g.on { color: #c2340f; } }
+#sbar { margin: 14px 0 12px; }
+.sbar[data-mode="manual"] .sb-segs i.on { background: linear-gradient(90deg, #e8301c, #ff7a2a); }
