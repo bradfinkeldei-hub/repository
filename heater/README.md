@@ -38,6 +38,7 @@ and `CACHE` in `sw.js`, then run `./release.sh` to build `ember-heater-vX.Y.zip`
 
 | Version | Changes |
 | --- | --- |
+| v1.63 | After Ember turns the heater off, it never sends level/full-power/mode commands until it starts it again (a mode command can restart a Hcalory heater). Ember now flags and logs when the heater starts by itself (its own timer, remote or panel) and sends a log; the log survives reloads and records every on/off change. |
 | v1.62 | Away screen: Refresh button (↻) for an instant update, and a start tracker after Start heating: Sent → Home app → Igniting → Heating, with a timer and clear messages if something stalls or faults. |
 | v1.61 | Away screen connects in seconds: live messages move to Cloudflare D1 (instant, much higher free limits) so the home device reports more often; the phone shows the last status instantly while it reconnects. KV still works as a fallback. |
 | v1.60 | Away screen: see and change the schedule (On & off / Turn on / Turn off, times, preset) with a Save per slot; changes reach the home device in seconds. Claude can set full schedules by voice ("turn it off at 10pm every evening"). |

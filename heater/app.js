@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.62"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.63"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -238,13 +238,18 @@
       await this.send(this.proto.poll());
       return got;
     }
-    async start() { await this.sendAll(this.proto.start()); return this.poll(); }
+    async start() { this.startAt = Date.now(); await this.sendAll(this.proto.start()); return this.poll(); }
+    // After Ember sends Off, never send "level mode", level or full-power commands until
+    // Ember starts it again (or it has clearly been running for a while): on Hcalory
+    // heaters a mode command can switch a heater that is shutting down back on.
+    stopping() { return (this.stopAt || 0) > (this.startAt || 0) && Date.now() - this.stopAt < 120000; }
     // Start, checked: confirm the heater is igniting/heating; if not, send Off then On once
     // (what the remote effectively does) and check again.
     // Start, checked. Give the heater ~6 s to report it's igniting (it can be slow to
     // update its status). Never send Off in between: that could cancel the start.
     // If it still shows off, re-send the PIN if needed and send Start once more.
     async startVerified() {
+      this.startAt = Date.now();
       this.busy++;
       const ok = (s) => s && (s.power === "starting" || s.power === "running");
       try {
@@ -264,9 +269,10 @@
       } finally { this.busy--; }
     }
     async stop() { await this.sendAll(this.proto.stop()); return this.poll(); }
-    async fan() { if (!this.proto.fan) return null; await this.sendAll(this.proto.fan()); await sleep(1200); return this.poll(); }
+    async fan() { if (!this.proto.fan) return null; this.startAt = Date.now(); await this.sendAll(this.proto.fan()); await sleep(1200); return this.poll(); }
     // Turn off, checked: confirm the heater is shutting down, retry (and re-send the PIN) if not.
     async stopVerified() {
+      this.stopAt = Date.now();
       this.busy++;
       try {
         for (let attempt = 1; attempt <= 5; attempt++) {
@@ -283,12 +289,14 @@
     }
     async ensureMode(mode) {
       const p = this.proto;
+      if (this.stopping() || !this.status || !(this.status.power === "running" || this.status.power === "starting" || this.status.power === "fan")) return; // never while off, cooling or shutting down
       if (!p.hasThermostat || !this.status || this.status.mode === mode) return;
       await this.sendAll(mode === "thermostat" ? p.thermoMode() : p.gearMode());
       await sleep(800); await this.poll();
     }
     // Step the power level (or B's setpoint) one click at a time until it matches.
     async stepTo(target, key = "level") {
+      if (this.stopping()) { this.log("· skipped a level change: the heater is shutting down"); return; }
       this.busy++;
       try {
         if (this.proto.direct) {
@@ -317,7 +325,9 @@
       this.busy++;
       try {
         for (let attempt = 1; attempt <= 4; attempt++) {
+          if (this.stopping()) { this.log("· full power cancelled: the heater is shutting down"); return false; }
           const before = this.status || {};
+          if (!(before.power === "running" || before.power === "starting")) { this.log("· full power skipped: heater is " + (before.power || "?")); return false; }
           if (before.mode !== "gear") {
             this.log(`· full power: switching to level mode (was ${before.mode || "?"})`);
             await this.sendAll(this.proto.gearMode());
@@ -342,12 +352,17 @@
   let lastAcct = 0, lowVSince = null, lastThermo = 0, settleUntil = 0, drag = null, wakeLock = null, maxRunSec = 0;
   let reconnecting = false;
 
-  const logLines = [], events = []; // events: decisions and errors only (no raw radio traffic), kept longer
+  const logLines = [], events = (() => { try { const e = JSON.parse(localStorage.getItem("ember.events") || "[]"); return e.length ? [...e.slice(-400), "--- Ember reloaded ---"] : []; } catch { return []; } })(); // events: decisions and errors only (no raw radio traffic), kept longer and across reloads
+  let eventsSaved = 0;
   function log(line) {
     const t = new Date().toLocaleTimeString([], { hour12: false });
     logLines.push(t + "  " + line);
     if (logLines.length > 300) logLines.shift();
-    if (!/^[▶◀]/.test(line)) { events.push(new Date().toISOString().slice(5, 19).replace("T", " ") + "  " + line); if (events.length > 600) events.shift(); diagDirty = true; }
+    if (!/^[▶◀]/.test(line)) {
+      events.push(new Date().toLocaleString([], { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }) + "  " + line);
+      if (events.length > 600) events.shift(); diagDirty = true;
+      if (Date.now() - eventsSaved > 5000) { eventsSaved = Date.now(); try { localStorage.setItem("ember.events", JSON.stringify(events.slice(-400))); } catch {} }
+    }
     const el = $("log");
     if (el && !$("settings").hidden && $("logBox").open) { el.textContent = logLines.slice(-80).join("\n"); el.scrollTop = el.scrollHeight; }
   }
@@ -560,12 +575,21 @@
     try { if ("wakeLock" in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => (wakeLock = null)); } } catch {}
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden && heater) { keepAwake(); tick(); } });
+  addEventListener("pagehide", () => { try { localStorage.setItem("ember.events", JSON.stringify(events.slice(-400))); } catch {} });
 
   /* ---------------- Status updates ---------------- */
 const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   const steps = (el, list) => { el.replaceChildren(...(list || []).map((t) => Object.assign(document.createElement("li"), { textContent: t }))); };
-  let faultLogged = "";
+  let faultLogged = "", lastPower = null;
   function onStatus(s) {
+    // Started without Ember asking? (the heater's own timer or thermostat, its remote, or its control panel)
+    if (s && lastPower && (lastPower === "off" || lastPower === "cooling") && (s.power === "starting" || s.power === "running") && heater && ((heater.stopAt || 0) > (heater.startAt || 0) || Date.now() - (heater.startAt || 0) > 120000)) {
+      log(`⚠ heater started by itself (was ${lastPower}; Ember didn't send a start). Likely the heater's own timer or auto-start, its remote, or its control panel.`);
+      toast("The heater turned on by itself, not from Ember. Check its own timer or remote. Log sent for a look.", 10000);
+      setTimeout(() => sendDiag("unexpected start"), 4000);
+    }
+    if (s && lastPower !== s.power) log(`· heater: ${lastPower || "?"} → ${s.power}${s.level != null ? " (level " + s.level + ")" : ""}`);
+    if (s) lastPower = s.power;
     if (s && s.power === "error" && s.raw !== faultLogged) { faultLogged = s.raw; log("· fault frame (code " + (s.fault || "?") + "): " + s.raw); setTimeout(() => sendDiag("fault"), 3000); }
     if (clean) renderClean();
     account(s);
