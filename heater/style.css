@@ -131,7 +131,7 @@ h1 { font-weight: 300; font-size: 44px; letter-spacing: -.02em; margin: 14px 0 4
 .knob { fill: var(--knob); stroke: var(--line-strong); stroke-width: 1; filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
 .room-dot { fill: var(--cool); }
 .d-label { fill: var(--muted); font-size: 11px; letter-spacing: .22em; text-anchor: middle; }
-.d-temp { fill: var(--text); font-size: 76px; font-weight: 300; text-anchor: middle; letter-spacing: -.03em; }
+.d-temp { fill: var(--text); font-size: 62px; font-weight: 300; text-anchor: middle; letter-spacing: -.03em; }
 .d-room { fill: var(--muted); font-size: 14px; text-anchor: middle; }
 .step {
   width: 48px; height: 48px; flex: none; border-radius: 50%; border: 1px solid var(--line);
@@ -610,9 +610,11 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 .hart { width: 60%; max-width: 250px; margin: 8px auto 4px; border-radius: 14px; overflow: hidden; background: radial-gradient(120% 140% at 50% 30%, #23252a 0%, #121316 70%); }
 .hart svg { display: block; width: 100%; height: auto; }
 .hart.photo { background: #1f2025; }
-.hart .hot path, .hart .cold path, .hart .intake path { fill: none; stroke-linecap: round; }
-.hart .hot path { stroke: url(#hhAir); stroke-width: 5; stroke-dasharray: 18 22; }
-.hart .cold path { stroke: #8cb6e6; stroke-width: 4; stroke-dasharray: 18 22; }
-.hart .intake path { stroke: rgba(200,215,235,.45); stroke-width: 2.5; stroke-dasharray: 6 12; }
-.hart .smoke circle { fill: #9aa0a8; }
-.hart .drop { fill: #e9b04a; }
+:is(.hart, .dial-art) :is(.hot, .cold, .intake) path { fill: none; stroke-linecap: round; }
+:is(.hart, .dial-art) .hot path { stroke-width: 5; stroke-dasharray: 18 22; }
+:is(.hart, .dial-art) .cold path { stroke: #8cb6e6; stroke-width: 4; stroke-dasharray: 18 22; }
+:is(.hart, .dial-art) .intake path { stroke: rgba(200,215,235,.45); stroke-width: 2.5; stroke-dasharray: 6 12; }
+:is(.hart, .dial-art) .smoke circle { fill: #9aa0a8; }
+:is(.hart, .dial-art) .drop { fill: #e9b04a; }
+.dial-art { pointer-events: none; }
+.dial-art .hot path { stroke-width: 7; } .dial-art .cold path { stroke-width: 6; } .dial-art .intake path { stroke-width: 4; }

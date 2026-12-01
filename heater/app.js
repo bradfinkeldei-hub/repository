@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.69"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.70"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1073,7 +1073,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     <path d="M300 74 L 352 70 V 124 L 300 120 Z" fill="url(#hhNozzle)"/>
     <ellipse cx="352" cy="97" rx="12" ry="27" fill="#0d0e10" stroke="#3a3d43" stroke-width="3"/>
     <!-- airflow out -->
-    <g class="hot" opacity="0"><path d="M362 82 Q 384 78 404 84 T 420 82"/><path d="M364 97 Q 386 93 406 99 T 420 97"/><path d="M362 112 Q 384 108 404 114 T 420 112"/></g>
+    <g class="hot" opacity="0" stroke="url(#hhAir)"><path d="M362 82 Q 384 78 404 84 T 420 82"/><path d="M364 97 Q 386 93 406 99 T 420 97"/><path d="M362 112 Q 384 108 404 114 T 420 112"/></g>
     <g class="cold" opacity="0"><path d="M362 84 H 420"/><path d="M364 97 H 420"/><path d="M362 110 H 420"/></g>
     <!-- exhaust -->
     <path d="M240 160 V 168 Q 240 174 248 174 H 268" stroke="#4a4e55" stroke-width="5" fill="none" stroke-linecap="round"/>
@@ -1102,7 +1102,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     <g class="flame" opacity="0" style="mix-blend-mode:screen"><g clip-path="url(#hpTube)"><ellipse cx="748" cy="298" rx="190" ry="120" fill="url(#hpGlow)"/></g></g>
     <ellipse class="duct" opacity="0" cx="1210" cy="400" rx="44" ry="104" fill="url(#hpDuct)" style="mix-blend-mode:screen"/>
     <ellipse class="glowplug" opacity="0" cx="660" cy="300" rx="16" ry="16" fill="#ffb547" style="mix-blend-mode:screen"/>
-    <g class="hot" opacity="0"><path d="M1252 340 Q 1310 330 1370 342 T 1500 340"/><path d="M1260 400 Q 1318 390 1378 402 T 1500 400"/><path d="M1252 460 Q 1310 450 1370 462 T 1500 460"/></g>
+    <g class="hot" opacity="0" stroke="url(#hhAir)"><path d="M1252 340 Q 1310 330 1370 342 T 1500 340"/><path d="M1260 400 Q 1318 390 1378 402 T 1500 400"/><path d="M1252 460 Q 1310 450 1370 462 T 1500 460"/></g>
     <g class="cold" opacity="0"><path d="M1252 342 H 1500"/><path d="M1260 400 H 1500"/><path d="M1252 458 H 1500"/></g>
     <rect class="warn" opacity="0" x="40" y="10" width="1260" height="630" rx="40" fill="none" stroke="#ff5d5d" stroke-width="8"/>
   </svg>`;
@@ -1115,7 +1115,12 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     const el = $(id); if (!el) return;
     if (!el.firstChild) {
       const photoMode = artPhoto === true;
-      el.innerHTML = photoMode ? HART_PHOTO : HART_SVG;
+      // Give each copy its own gradient/clip names (Safari draws a copy blank if a hidden copy owns the names).
+      el.innerHTML = (photoMode ? HART_PHOTO : HART_SVG).replace(/(id="|url\(#)(h[hp][A-Za-z]+)/g, `$1${id}-$2`);
+      if (el.dataset.box) { // drawn inside another SVG (the dial): place the picture in its box
+        const [x, y, w, h] = el.dataset.box.split(" "), inner = el.firstElementChild;
+        inner.setAttribute("x", x); inner.setAttribute("y", y); inner.setAttribute("width", w); inner.setAttribute("height", h);
+      }
       el.classList.toggle("photo", photoMode);
       const q = (sel) => el.querySelector(sel), qa = (sel) => [...el.querySelectorAll(sel)];
       ART[id] = { el, fan: q(".fan"), flame: q(".flame"), plug: q(".glowplug"), fins: q(".fins-hot"), hot: q(".hot"), cold: q(".cold"), intake: q(".intake"),
@@ -1136,7 +1141,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     const dt = artLast ? Math.min(0.1, (now - artLast) / 1000) : 0.016; artLast = now;
     let busy = false;
     for (const A of Object.values(ART)) {
-      if (!A.el.isConnected || A.el.offsetParent === null) continue; // hidden screen: skip
+      if (!A.el.isConnected || A.el.closest("[hidden]")) continue; // hidden screen: skip
       const st = A.st, on = st === "on", start = st === "starting", cool = st === "cool";
       A.t += dt;
       // fan speed in turns per second: level 10 ≈ 4, level 1 ≈ 1.2; starting slow; cooling medium
@@ -1190,6 +1195,8 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       label = { off: "Off", starting: "Igniting", running: "Heating", cooling: "Cooling down", fan: "Fan only", error: "Fault " + fcode(s.fault) }[s.power] || "On";
     }
     $("sbar").dataset.state = state;
+    heaterArt("dialArt", reconnecting || !s ? "off" : s.power, s && s.level, max); // in the thermostat dial
+    $("hart").hidden = S.mode !== "manual"; // status card shows it only when the dial isn't on screen
     heaterArt("hart", reconnecting || !s ? "off" : s.power, s && s.level, max);
     $("sbState").textContent = label;
 
