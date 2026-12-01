@@ -631,9 +631,10 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 .knob { stroke: #ffa13a; stroke-width: 3; }
 .dial[data-mode="manual"] .knob { stroke: #ff5a1f; }
 .dial[data-mode="manual"] .track, .dial[data-mode="manual"] .arc, .dial[data-mode="manual"] .arc-glow, .dial[data-mode="manual"] .room-dot { display: none; }
-.dial[data-mode="thermo"] #gearSegs { display: none; }
-#gearSegs path { fill: none; stroke-width: 18; stroke: var(--surface-2); transition: stroke .2s ease; }
+.dial[data-mode="thermo"] #gearSegs, .dial[data-mode="thermo"] .gear-segs { display: none; }
+#gearSegs path, .gear-segs path { fill: none; stroke-width: 18; stroke: var(--surface-2); transition: stroke .2s ease; }
 #gearSegs path.on { stroke: url(#gearGrad); stroke-width: 20; }
+.gear-segs path.on { stroke: url(#awGearGrad); stroke-width: 20; }
 .dmodes { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); white-space: nowrap; }
 .dmodes .seg-btn { flex: none; padding: 9px 14px; font-size: 13.5px; font-weight: 600; }
 .dmodes .dm-t.on { background: rgba(255,161,58,.16); color: #ffb45a; box-shadow: inset 0 0 0 1px rgba(255,161,58,.5); }
@@ -642,3 +643,6 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .dmodes .dm-t.on { color: #b5590a; } :root:not([data-theme="dark"]) .dmodes .dm-g.on { color: #c2340f; } }
 #sbar { margin: 14px 0 12px; }
 .sbar[data-mode="manual"] .sb-segs i.on { background: linear-gradient(90deg, #e8301c, #ff7a2a); }
+#awDial .arc, #awDial .arc-glow { stroke: url(#awEmber); }
+#awDial .d-disc { fill: url(#awDiscGrad); }
+.aw-dial { margin-top: 6px; }

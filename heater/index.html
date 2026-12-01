@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b0b0d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Ember Heater v1.72</title>
+<title>Ember Heater v1.73</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-512.png">
@@ -25,7 +25,7 @@
       <defs><linearGradient id="mg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5a1f"/><stop offset="1" stop-color="#ffc06a"/></linearGradient></defs>
       <path fill="url(#mg)" d="M32 4c2 10 14 16 14 32a14 14 0 0 1-28 0c0-7 3-11 6-14 0 5 2 8 5 9-1-10 1-19 3-27z"/>
     </svg>
-    <h1>Ember <span class="ver" data-version>v1.72</span></h1>
+    <h1>Ember <span class="ver" data-version>v1.73</span></h1>
     <p class="sub">Smarter control for your Hcalory heater</p>
     <button id="btnConnect" class="btn primary wide">Connect heater</button>
     <button id="btnAll" class="btn ghost wide">Don't see it? Show all devices</button>
@@ -40,7 +40,7 @@
 <!-- Main -->
 <section id="main" class="screen" hidden>
   <header class="top">
-    <div class="brand">Ember <span class="ver" data-version>v1.72</span></div>
+    <div class="brand">Ember <span class="ver" data-version>v1.73</span></div>
     <div class="pill" id="pill"><span class="dot"></span><span id="pillText">Connected</span></div>
     <button class="icon-btn" id="btnSettings" aria-label="Settings">
       <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
@@ -221,28 +221,39 @@
   </div>
   <section class="sbar" id="awBar" data-state="off">
     <div class="sb-top"><span class="sb-state"><i class="sb-dot"></i><b id="awState">Checking home…</b></span><span class="sb-level" id="awLevel"></span></div>
-    <div class="hart" id="awHart" data-st="off" aria-hidden="true"></div>
     <div class="sb-segs" id="awSegs" aria-hidden="true"></div>
     <div class="sb-row"><span class="sb-setting" id="awSetting"></span><span class="sb-fuel" id="awFuel"></span></div>
   </section>
   <p class="aw-fresh" id="awFresh"></p>
   <div class="aw-fault" id="awFault" hidden><b id="awFaultTitle"></b><span id="awFaultText"></span><ol class="fault-steps" id="awFaultSteps"></ol></div>
-  <div class="seg aw-seg" role="tablist">
-    <button class="seg-btn" data-awmode="thermo">Thermostat</button>
-    <button class="seg-btn" data-awmode="manual">Power level</button>
-  </div>
-  <div id="awThermo">
-    <div class="aw-temp">
-      <button class="step" id="awMinus" aria-label="Cooler">−</button>
-      <div class="aw-target"><span>SET TO</span><b id="awTarget">—</b><small id="awRoom">Room —</small><small class="aw-out" id="awOut"></small></div>
-      <button class="step" id="awPlus" aria-label="Warmer">+</button>
+  <!-- Same integrated dial as the main screen -->
+  <div class="dial-wrap aw-dial">
+    <button class="step" id="awMinus" aria-label="Lower">−</button>
+    <svg id="awDial" class="dial" viewBox="0 0 300 300" role="slider" aria-label="Target temperature" tabindex="0">
+      <defs>
+        <linearGradient id="awEmber" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff7a1a"/><stop offset=".6" stop-color="#ffa33a"/><stop offset="1" stop-color="#ffcf6a"/></linearGradient>
+        <linearGradient id="awGearGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#e8301c"/><stop offset=".55" stop-color="#ff5a1f"/><stop offset="1" stop-color="#ff8a3a"/></linearGradient>
+        <radialGradient id="awDiscGrad" cx=".5" cy=".38" r=".62"><stop offset="0" stop-color="#2c2f36"/><stop offset=".7" stop-color="#17181c"/><stop offset="1" stop-color="#101114"/></radialGradient>
+        <filter id="awGlowF" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+      </defs>
+      <path id="awTrack" class="track" d=""/>
+      <path id="awArcGlow" class="arc-glow" d="" filter="url(#awGlowF)"/>
+      <path id="awArc" class="arc" d=""/>
+      <g id="awGearSegs" class="gear-segs"></g>
+      <text class="d-end" id="awDMin" x="0" y="0"></text><text class="d-end" id="awDMax" x="0" y="0"></text>
+      <circle class="d-disc" cx="150" cy="150" r="86"/>
+      <g id="awDialArt" class="dial-art" data-box="78 132 144 62" data-st="off" aria-hidden="true"></g>
+      <circle id="awRoomDot" class="room-dot" r="4"/>
+      <circle id="awKnob" class="knob" r="12"/>
+      <text x="150" y="86" class="d-label" id="awDLabel">THERMOSTAT</text>
+      <text x="150" y="124" class="d-temp" id="awDTemp">—</text>
+      <text x="150" y="207" class="d-room" id="awDRoom">Room —</text>
+      <text x="150" y="222" class="d-out" id="awDOut"></text>
+    </svg>
+    <button class="step" id="awPlus" aria-label="Higher">+</button>
+    <div class="dmodes" role="tablist" aria-label="Control mode">
+      <button class="seg-btn dm-t" data-awmode="thermo">🌡 Thermostat</button><button class="seg-btn dm-g" data-awmode="manual">⚙ Gear Power</button>
     </div>
-    <div class="presets" id="awPresets"></div>
-  </div>
-  <div id="awManual" hidden>
-    <div class="level-big"><span id="awLvl">—</span><small>of <span id="awMax">10</span></small></div>
-    <div class="bars" id="awBars"></div>
-    <p class="hint">Tap a level. Higher burns cleaner.</p>
   </div>
   <button id="awPower" class="btn primary wide big" disabled>Start heating</button>
   <div class="conn start-track" id="awTrack" hidden aria-live="polite">
@@ -255,6 +266,7 @@
     <p class="conn-text" id="tkText"></p>
   </div>
   <button id="awFan" class="btn ghost wide fan-btn" hidden>Fan only (no heat)</button>
+  <div class="presets" id="awPresets"></div>
   <div class="fan-speed" id="awFanBox" hidden><p class="burn-label">Fan speed</p><div class="bars fan-bars" id="awFanBoxBars"></div></div>
   <button id="awReset" class="btn ghost wide" hidden>Reset (clear the fault, stay off)</button>
   <div class="card aw-fuel" id="awFuelCard" hidden>
@@ -512,7 +524,7 @@
     </div>
 
     <button class="btn ghost wide" id="btnDisconnect">Disconnect</button>
-    <p class="fine center"><span data-version>v1.72</span> · Unofficial app. Not made by or affiliated with Hcalory. The heater always runs its own safe cool-down.</p>
+    <p class="fine center"><span data-version>v1.73</span> · Unofficial app. Not made by or affiliated with Hcalory. The heater always runs its own safe cool-down.</p>
   </div>
 </div>
 

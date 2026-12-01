@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.72"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.73"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -919,50 +919,57 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   };
   const frac = (v) => { const [lo, hi] = range(); return Math.max(0, Math.min(1, (v - lo) / (hi - lo))); };
 
+  // Draws a dial (main screen q = "", away screen q = "aw") from a plain model:
+  // { mode: "thermo"|"manual", temp (shown units), level, max, roomC, outC, on, setting }
+  function paintDial(pre, m) {
+    const id = (k) => $(pre ? pre + k[0].toUpperCase() + k.slice(1) : k);
+    const dialEl = id("dial"), manual = m.mode === "manual";
+    dialEl.dataset.mode = manual ? "manual" : "thermo";
+    dialEl.setAttribute("aria-label", manual ? "Gear power" : "Target temperature");
+    const endAt = (deg) => { const r = R + 22, d = (deg * Math.PI) / 180; return [CX + r * Math.cos(d), CY + r * Math.sin(d) + 4]; };
+    const [mx, my] = endAt(A0 + 4), [Mx, My] = endAt(A0 + SWEEP - 4);
+    id("dMin").setAttribute("x", mx.toFixed(1)); id("dMin").setAttribute("y", my.toFixed(1));
+    id("dMax").setAttribute("x", Mx.toFixed(1)); id("dMax").setAttribute("y", My.toFixed(1));
+    if (manual) {
+      const n = m.max, lvl = Math.max(1, Math.min(n, m.level || 1)), g = id("gearSegs");
+      if (g.childElementCount !== n) g.innerHTML = Array.from({ length: n }, (_, i) => { const [a1, a2] = segAngles(i, n); const [x1, y1] = pt(a1), [x2, y2] = pt(a2);
+        return `<path d="M${x1.toFixed(2)} ${y1.toFixed(2)} A${R} ${R} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}"/>`; }).join("");
+      [...g.children].forEach((p, i) => p.classList.toggle("on", i < lvl));
+      const [a1, a2] = segAngles(lvl - 1, n), [kx, ky] = pt((a1 + a2) / 2);
+      id("knob").setAttribute("cx", kx); id("knob").setAttribute("cy", ky);
+      id("dLabel").textContent = "GEAR POWER";
+      id("dTemp").innerHTML = `${lvl}<tspan dx="4"> / ${n}</tspan>`;
+      id("dMin").textContent = "1"; id("dMax").textContent = String(n);
+      dialEl.setAttribute("aria-valuenow", lvl);
+    } else {
+      const v = m.temp, a = A0 + SWEEP * frac(v);
+      id("track").setAttribute("d", arcPath(A0, A0 + SWEEP));
+      const d = a - A0 < 0.5 ? "" : arcPath(A0, a);
+      id("arc").setAttribute("d", d); id("arcGlow").setAttribute("d", d);
+      id("arcGlow").style.opacity = m.on ? 0.5 : 0;
+      const [kx, ky] = pt(a);
+      id("knob").setAttribute("cx", kx); id("knob").setAttribute("cy", ky);
+      id("dTemp").textContent = v == null ? "—" : v + "°";
+      id("dLabel").textContent = m.setting ? "SETTING…" : "THERMOSTAT";
+      const [lo, hi] = range(); id("dMin").textContent = lo + "°"; id("dMax").textContent = hi + "°";
+      dialEl.setAttribute("aria-valuenow", v);
+    }
+    if (m.roomC == null) { id("dRoom").textContent = "Room —"; id("roomDot").style.display = "none"; }
+    else {
+      id("dRoom").textContent = "Room " + show(m.roomC) + "°";
+      const [rx, ry] = pt(A0 + SWEEP * frac(show(m.roomC)));
+      id("roomDot").style.display = manual ? "none" : ""; id("roomDot").setAttribute("cx", rx); id("roomDot").setAttribute("cy", ry);
+    }
+    id("dOut").textContent = m.outC != null ? "Outside " + show(m.outC) + "°" : "";
+  }
   // One dial, two modes: Thermostat = smooth amber ring (set a temperature);
   // Gear Power = 10 red-orange segments (pick a fixed gear).
   const gearMax = () => maxLevel();
   const gearLevel = () => Math.max(1, Math.min(gearMax(), S.level || (heater && heater.status && heater.status.level) || 5));
   const segAngles = (i, n) => { const g = 3.2; return [A0 + (i * SWEEP) / n + g / 2, A0 + ((i + 1) * SWEEP) / n - g / 2]; };
   function renderDial() {
-    const manual = S.mode === "manual";
-    $("dial").dataset.mode = manual ? "manual" : "thermo";
-    $("dial").setAttribute("aria-label", manual ? "Gear power" : "Target temperature");
-    const endAt = (deg) => { const r = R + 22, d = (deg * Math.PI) / 180; return [CX + r * Math.cos(d), CY + r * Math.sin(d) + 4]; };
-    const [mx, my] = endAt(A0 + 4), [Mx, My] = endAt(A0 + SWEEP - 4);
-    $("dMin").setAttribute("x", mx.toFixed(1)); $("dMin").setAttribute("y", my.toFixed(1));
-    $("dMax").setAttribute("x", Mx.toFixed(1)); $("dMax").setAttribute("y", My.toFixed(1));
-    if (manual) {
-      const n = gearMax(), lvl = gearLevel(), g = $("gearSegs");
-      if (g.childElementCount !== n) g.innerHTML = Array.from({ length: n }, (_, i) => { const [a1, a2] = segAngles(i, n); const [x1, y1] = pt(a1), [x2, y2] = pt(a2);
-        return `<path d="M${x1.toFixed(2)} ${y1.toFixed(2)} A${R} ${R} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}"/>`; }).join("");
-      [...g.children].forEach((p, i) => p.classList.toggle("on", i < lvl));
-      const [a1, a2] = segAngles(lvl - 1, n), [kx, ky] = pt((a1 + a2) / 2);
-      $("knob").setAttribute("cx", kx); $("knob").setAttribute("cy", ky);
-      $("dLabel").textContent = "GEAR POWER";
-      $("dTemp").innerHTML = `${lvl}<tspan dx="4"> / ${n}</tspan>`;
-      $("dMin").textContent = "1"; $("dMax").textContent = String(n);
-      $("dial").setAttribute("aria-valuenow", lvl);
-    } else {
-      const v = show(S.targetC), a = A0 + SWEEP * frac(v);
-      $("track").setAttribute("d", arcPath(A0, A0 + SWEEP));
-      const d = a - A0 < 0.5 ? "" : arcPath(A0, a);
-      $("arc").setAttribute("d", d); $("arcGlow").setAttribute("d", d);
-      $("arcGlow").style.opacity = isOn(heater && heater.status) ? 0.5 : 0;
-      const [kx, ky] = pt(a);
-      $("knob").setAttribute("cx", kx); $("knob").setAttribute("cy", ky);
-      $("dTemp").textContent = v + "°";
-      $("dLabel").textContent = drag || Date.now() < settleUntil ? "SETTING…" : "THERMOSTAT";
-      const [lo, hi] = range(); $("dMin").textContent = lo + "°"; $("dMax").textContent = hi + "°";
-      $("dial").setAttribute("aria-valuenow", v);
-    }
-    const room = ambientC();
-    if (room == null) { $("dRoom").textContent = "Room —"; $("roomDot").style.display = "none"; }
-    else {
-      $("dRoom").textContent = "Room " + show(room) + "°";
-      const [rx, ry] = pt(A0 + SWEEP * frac(show(room)));
-      $("roomDot").style.display = ""; $("roomDot").setAttribute("cx", rx); $("roomDot").setAttribute("cy", ry);
-    }
+    paintDial("", { mode: S.mode, temp: show(S.targetC), level: gearLevel(), max: gearMax(), roomC: ambientC(), outC: outFresh() ? out.c : null,
+      on: isOn(heater && heater.status), setting: !!drag || Date.now() < settleUntil });
     renderOutside();
     markPresets();
   }
@@ -2385,7 +2392,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       state = "clean"; label = `Clean shutdown · ${Math.max(1, Math.ceil(left / 60000))} min`;
     }
     $("awBar").dataset.state = state; $("awState").textContent = label;
-    heaterArt("awHart", stale || !st.connected ? "off" : st.power, st.level, st.max || 10);
+    heaterArt("awDialArt", stale || !st.connected ? "off" : st.power, st.level, st.max || 10);
     $("awLevel").innerHTML = stale ? `as of ${hl.ago}` : !st.connected ? "No live data" : st.power === "fan" ? (st.level != null ? `Fan <b>${st.level}</b><small> / ${max}</small>` : "Fan · no fuel") : st.power === "error" ? "Needs attention" : on && st.level != null ? `Level <b>${st.level}</b><small> / ${max}</small>` : on && st.setpoint != null ? `Heater set <b>${st.setpoint}°</b>` : st.mode === "manual" ? `Runs level ${st.manualLevel || "—"}` : `Runs level ${st.hold}–${st.top}`;
     const segs = $("awSegs"); if (segs.children.length !== max) segs.innerHTML = "<i></i>".repeat(max);
     const segL = !stale && st.connected && (on || st.power === "fan") && st.level != null ? st.level : null;
@@ -2397,20 +2404,15 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     $("awFuel").textContent = `${gal} gal · ≈ ${Math.round(st.leftL / rate)} h at level ${lvl}`;
 
     // Controls
-    if (awTarget == null) $("awTarget").textContent = show(st.targetC) + "°";
-    $("awRoom").textContent = st.roomC != null ? `Room ${show(st.roomC)}° (${st.roomSrc})` : "Room —";
-    $("awOut").textContent = st.outC != null ? `Outside ${show(st.outC)}°` + (st.outCity ? ` · ${st.outCity}` : "") : "";
+
     const esc = (x) => String(x).replace(/[<&"]/g, (m) => ({ "<": "&lt;", "&": "&amp;", '"': "&quot;" }[m]));
     $("awPresets").innerHTML = st.tunes.map((t) => `<button class="preset${t.id === st.tuneId && st.mode !== "manual" ? " on" : ""}" data-tune="${t.id}"><b>${show(t.targetC ?? st.targetC)}°</b><span>${esc(t.name)}</span></button>`).join("");
-    // Thermostat / Power level view
+    // The same dial as the main screen
     const view = awView || st.mode;
     document.querySelectorAll("#away [data-awmode]").forEach((b) => b.classList.toggle("on", b.dataset.awmode === view));
-    $("awThermo").hidden = view !== "thermo"; $("awManual").hidden = view !== "manual";
     const lvlNow = awLvl ?? (st.mode === "manual" ? (on && st.level != null ? st.level : st.manualLevel) : on ? st.level : null) ?? 1;
-    $("awLvl").textContent = lvlNow; $("awMax").textContent = max;
-    const bars = $("awBars");
-    if (bars.children.length !== max) bars.innerHTML = Array.from({ length: max }, (_, i) => `<button class="bar" data-l="${i + 1}" style="height:${30 + (70 * (i + 1)) / max}%" aria-label="Level ${i + 1}"></button>`).join("");
-    [...bars.children].forEach((b, i) => b.classList.toggle("on", i < lvlNow));
+    paintDial("aw", { mode: view, temp: awTarget ?? show(st.targetC), level: lvlNow, max, roomC: st.roomC, outC: st.outC, on, setting: awTarget != null && !!awTargetTimer });
+    $("awPresets").hidden = view !== "thermo";
 
     // Power: start, or shut down (clean or right away)
     const fault = st.power === "error";
@@ -2521,28 +2523,55 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     awView = b.dataset.awmode; awLvl = null; renderAway();
     awaySend("mode", awView, awView === "manual" ? "Sent: power level mode." : "Sent: thermostat mode.");
   }));
-  $("awBars").addEventListener("click", (e) => {
-    const b = e.target.closest(".bar"); if (!b || !awState) return;
-    awView = "manual"; awLvl = +b.dataset.l; renderAway();
-    awaySend("level", awLvl, `Sent: level ${awLvl}.`);
-  });
+
   const bumpAway = (d) => {
     if (!awState) return;
     const cur = awTarget ?? show(awState.targetC);
     const [lo, hi] = range();
     awTarget = Math.max(lo, Math.min(hi, cur + d));
-    $("awTarget").textContent = awTarget + "°";
+    renderAway();
     clearTimeout(awTargetTimer);
     const want = awTarget; // capture now, so a status update can't change what gets sent
     awTargetTimer = setTimeout(() => { awTargetTimer = null; awaySend("target", Math.round(fromShow(want) * 10) / 10, `Sent: heat to ${want}°.`); }, 1500);
   };
-  $("awMinus").onclick = () => bumpAway(-1);
-  $("awPlus").onclick = () => bumpAway(1);
+  // Gear from away: shown at once, sent once you stop changing it.
+  let awGearTimer = null;
+  const setAwGear = (l) => {
+    if (!awState) return;
+    const max = awState.max || 10; l = Math.max(1, Math.min(max, Math.round(l)));
+    awView = "manual"; awLvl = l; renderAway();
+    clearTimeout(awGearTimer); awGearTimer = setTimeout(() => awaySend("level", awLvl, `Sent: gear ${awLvl}.`), 900);
+  };
+  const awMode = () => awView || (awState && awState.mode) || "thermo";
+  const awCurLvl = () => awLvl ?? (awState && (awState.mode === "manual" ? awState.manualLevel : awState.level)) ?? 5;
+  $("awMinus").onclick = () => (awMode() === "manual" ? setAwGear(awCurLvl() - 1) : bumpAway(-1));
+  $("awPlus").onclick = () => (awMode() === "manual" ? setAwGear(awCurLvl() + 1) : bumpAway(1));
+  (() => {
+    const el = $("awDial"); let dg = null;
+    const ang = (e) => { const r = el.getBoundingClientRect(); return (Math.atan2(((e.clientY - r.top) / r.height) * 300 - CY, ((e.clientX - r.left) / r.width) * 300 - CX) * 180) / Math.PI; };
+    el.addEventListener("pointerdown", (e) => { if (!awState) return; el.setPointerCapture(e.pointerId); dg = { x: e.clientX, y: e.clientY, a: ang(e), v: awMode() === "manual" ? awCurLvl() : awTarget ?? show(awState.targetC), live: false }; });
+    el.addEventListener("pointermove", (e) => {
+      if (!dg) return;
+      if (!dg.live) { if (Math.hypot(e.clientX - dg.x, e.clientY - dg.y) < DEADZONE) return; dg.live = true; dg.a = ang(e); }
+      const a = ang(e); let d = a - dg.a; if (d > 180) d -= 360; if (d < -180) d += 360; dg.a = a;
+      if (awMode() === "manual") { const max = awState.max || 10; dg.v = Math.max(1, Math.min(max, dg.v + ((max - 1) * d) / SWEEP)); if (Math.round(dg.v) !== awCurLvl()) setAwGear(dg.v); return; }
+      const [lo, hi] = range(); dg.v = Math.max(lo, Math.min(hi, dg.v + ((hi - lo) * d / SWEEP) * DIAL_SPEED));
+      const cur = awTarget ?? show(awState.targetC); if (Math.round(dg.v) !== cur) bumpAway(Math.round(dg.v) - cur);
+    });
+    const end = (e) => {
+      if (dg && !dg.live && awMode() === "manual" && e.type === "pointerup") { // tap a segment
+        const r = el.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * 300 - CX, y = ((e.clientY - r.top) / r.height) * 300 - CY, dist = Math.hypot(x, y);
+        if (dist > R - 22 && dist < R + 22) { const rel = ((Math.atan2(y, x) * 180) / Math.PI - A0 + 720) % 360; if (rel <= SWEEP) setAwGear(Math.floor((rel / SWEEP) * (awState.max || 10)) + 1); }
+      }
+      dg = null;
+    };
+    el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+  })();
   $("awPresets").addEventListener("click", (e) => {
     const b = e.target.closest(".preset"); if (!b || !awState) return;
     const t = awState.tunes.find((x) => x.id === b.dataset.tune);
     clearTimeout(awTargetTimer);
-    if (t && t.targetC != null) { awTarget = show(t.targetC); $("awTarget").textContent = awTarget + "°"; } // so −/+ starts from the new preset
+    if (t && t.targetC != null) { awTarget = show(t.targetC); renderAway(); } // so −/+ starts from the new preset
     awaySend("tune", b.dataset.tune, `Sent: ${t ? t.name : "preset"}.`);
     document.querySelectorAll("#awPresets .preset").forEach((x) => x.classList.toggle("on", x === b));
   });

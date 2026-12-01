@@ -38,6 +38,7 @@ and `CACHE` in `sw.js`, then run `./release.sh` to build `ember-heater-vX.Y.zip`
 
 | Version | Changes |
 | --- | --- |
+| v1.73 | Away screen uses the same integrated dial as the main app (Thermostat ring / Gear Power segments, switch inside the dial, animated heater on the dark disc, Room and Outside). Only the connection strip and status bar at the top differ. Changes from away are sent once you stop adjusting. |
 | v1.72 | New integrated dial: one control with a Thermostat / Gear Power switch inside it. Thermostat = smooth amber ring (drag to set the temperature); Gear Power = 10 red-orange segments (tap or drag a gear). − / + follow the mode. The animated heater sits on a dark disc in the center with Room and Outside stacked below it. The status card moved below the dial; the old top bar and mode tabs are gone. |
 | v1.71 | Dial: set temperature about half the size, with the animated heater below it (Room and Outside underneath). |
 | v1.70 | The animated heater now sits inside the thermostat dial, above the set temperature; the dial, knob and − / + still work everywhere (the picture lets touches through). In Power level mode it shows in the status card instead. |
