@@ -38,6 +38,7 @@ and `CACHE` in `sw.js`, then run `./release.sh` to build `ember-heater-vX.Y.zip`
 
 | Version | Changes |
 | --- | --- |
+| v1.69 | Realistic heater pictures (off and glowing, by the project owner) ship with the app: the status animation fades between them with the heater state and adds flame flicker, outlet glow, the spinning fan and moving air. Included in the GitHub download and offline cache. |
 | v1.67 | Animation is driven frame by frame (not CSS), so it moves in Bluefy, Low Power Mode and with Reduce Motion; about 40% smaller. |
 | v1.68 | The status animation uses a realistic heater picture (stored privately on your own site, not in this code) with animated chamber glow, spinning intake fan and airflow; greyscale when off. Smaller (about 60% width) and driven frame by frame, so it moves in every browser. Falls back to a drawing if no picture is set up. |
 | v1.66 | New realistic animated heater: a dark 3/4 cutaway with the intake fan spinning, motor, glowing combustion chamber with flickering flame, heat-exchanger fins glowing, fuel pulsing, air drawn in and hot air blowing out of the outlet, exhaust puffs. Off is dark and still. |

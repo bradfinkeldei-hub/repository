@@ -27,6 +27,7 @@ jobs:
           mkdir dist
           cd heater
           cp index.html style.css app.js protocol.js govee.js sw.js manifest.webmanifest icon.svg icon-512.png _worker.js ../dist/
+          mkdir -p ../dist/art && cp art/heater-off.webp art/heater-on.webp ../dist/art/
           grep -o 'const VERSION = "[^"]*"' app.js
 
       - name: Deploy to Cloudflare Pages (hcaloryapp)
