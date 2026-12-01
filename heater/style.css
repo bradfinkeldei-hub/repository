@@ -131,7 +131,7 @@ h1 { font-weight: 300; font-size: 44px; letter-spacing: -.02em; margin: 14px 0 4
 .knob { fill: var(--knob); stroke: var(--line-strong); stroke-width: 1; filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
 .room-dot { fill: var(--cool); }
 .d-label { fill: var(--muted); font-size: 11px; letter-spacing: .22em; text-anchor: middle; }
-.d-temp { fill: var(--text); font-size: 62px; font-weight: 300; text-anchor: middle; letter-spacing: -.03em; }
+.d-temp { fill: var(--text); font-size: 34px; font-weight: 300; text-anchor: middle; letter-spacing: -.03em; }
 .d-room { fill: var(--muted); font-size: 14px; text-anchor: middle; }
 .step {
   width: 48px; height: 48px; flex: none; border-radius: 50%; border: 1px solid var(--line);
