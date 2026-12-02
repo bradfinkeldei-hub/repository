@@ -141,3 +141,10 @@ test("H: high altitude mode is read from byte 18 and stepped with power 9", asyn
     assert.equal(P.H.parse(got.pop()).altitude, 1);
   } finally { sim.disconnect(); }
 });
+
+test("H: TB2S start-up steps 0/1/3 are igniting; 5 is heating (real frames)", () => {
+  const mk = (b20, b22) => { const raw = ("00 01 00 01 00 01 00 23 03 00 00 1E 00 00 01 F4 00 00 00 00 " + b20 + " 02 " + b22 + " 02 00 82 00 04 56 00 02 EE 00 07 08 00 00 01 00 00 00 00").split(" ").map((x) => parseInt(x, 16));
+    const sum = raw.slice(8).reduce((a, b) => (a + b) & 0xff, 0); return Uint8Array.from([...raw, sum]); };
+  for (const b of ["80", "81", "83"]) { const s = P.H.parse(mk(b, "0A")); assert.equal(s.power, "starting", b); assert.equal(s.level, null, b); }
+  const r = P.H.parse(mk("85", "06")); assert.equal(r.power, "running"); assert.equal(r.level, 6);
+});

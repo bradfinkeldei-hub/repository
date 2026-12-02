@@ -215,8 +215,12 @@
         // TB2S fault frame: byte 20 = FF, byte 21 = the code (seen: FF 0B = E-11).
         s.power = "error"; s.fault = mode || value || null; return s;
       }
-      s.power = state === 0x4 ? "cooling" : state === 0xc ? "fan" : state === 0x8 ? (step === 3 ? "starting" : "running") : "off";
-      if (s.power !== "off" && s.power !== "cooling") {
+      // State 8 = on. Its step says how far it is: 0 just switched on, 1 glow plug heating,
+      // 3 igniting, 5 burning. Only "burning" (5 and up) is really heating; seen on a TB2S:
+      // 80 → 81 → 83 → 85 over the first ~1–2 minutes. During ignition the level byte
+      // reads 10 (the ignition setting), so no level is reported until it's burning.
+      s.power = state === 0x4 ? "cooling" : state === 0xc ? "fan" : state === 0x8 ? (step >= 5 ? "running" : "starting") : "off";
+      if (s.power === "running" || s.power === "fan") {
         if (mode === 1) s.setpoint = value; else if (mode === 2 || mode === 3) s.level = value; // mode 3 = fan speed
       }
       return s;
