@@ -38,6 +38,7 @@ and `CACHE` in `sw.js`, then run `./release.sh` to build `ember-heater-vX.Y.zip`
 
 | Version | Changes |
 | --- | --- |
+| v1.76 | Away screen now matches the main app section for section: dial, status card below it, Start / Turn off (Turn off opens the burn-off choices), fan, presets, Carbon health, Fuel, Plug, Schedule and the Battery / Heater / Total hours tiles. Only the connection status at the top differs. |
 | v1.75 | Dial about 20% bigger (with the heater picture); − and + moved to the bottom corners beside the mode switch. Same on the away screen. |
 | v1.74 | Fixes "Heating, level 10" showing right after Start: the TB2S reports steps 0, 1 and 3 while igniting (only step 5 means burning), so those now show as Igniting with no level, and the thermostat waits until it is really burning. Matches what the heater reports, at home and away. |
 | v1.73 | Away screen uses the same integrated dial as the main app (Thermostat ring / Gear Power segments, switch inside the dial, animated heater on the dark disc, Room and Outside). Only the connection strip and status bar at the top differ. Changes from away are sent once you stop adjusting. |

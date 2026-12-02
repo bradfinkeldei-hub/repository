@@ -653,3 +653,7 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 .dial-wrap > .step:first-child { left: 2px; }
 .dial-wrap > .step:nth-of-type(2), #plus, #awPlus { right: 2px; left: auto; }
 .dmodes { bottom: 2px; }
+
+#awBar { margin: 14px 0 12px; }
+.aw-cards { margin-top: 14px; }
+#awStats { margin-top: 14px; }

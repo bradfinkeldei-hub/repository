@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.75"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.76"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -2166,6 +2166,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   }
 
   /* ----- Away (your phone) ----- */
+  let awOffOpen = false;
   let awTimer = null, awState = null, awNow = 0, awPending = null, awArmed = 0, awTarget = null, awTargetTimer = null, awView = null, awLvl = null;
   function openAway() {
     if (!S.awayPin) return openPin("away");
@@ -2418,9 +2419,12 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     const fault = st.power === "error";
     const live = st.connected && !stale && !fault;
     const btn = $("awPower");
-    btn.hidden = on || !!st.clean || (fault && st.noRetry);
+    // Same button as the main screen: Start heating, or Turn off (opens the burn-off choices).
+    btn.hidden = !!st.clean || (fault && st.noRetry);
     btn.disabled = !(st.connected && !stale);
-    if (Date.now() - awArmed > 4000) btn.textContent = fault ? "Try again" : "Start heating";
+    btn.classList.toggle("off", on);
+    if (!on) awOffOpen = false;
+    if (Date.now() - awArmed > 4000) btn.textContent = on ? (awOffOpen ? "Keep heating" : "Turn off") : fault ? "Try again" : "Start heating";
     $("awReset").hidden = !fault || !st.connected || stale;
     if (st.plug && st.plug.on === false && !on && Date.now() - awArmed > 4000) { btn.textContent = "Power plug is off · turn it on below"; btn.disabled = true; }
     $("awFault").hidden = !fault;
@@ -2448,7 +2452,21 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     $("awFan").textContent = fanOn ? "Stop fan" : fault ? "Clear fault and run fan only" : on ? "Stop heat, fan only" : "Fan only (no heat)";
     $("awFan").classList.toggle("on", fanOn);
     renderFanBars("awFanBox", fanOn ? (awFanLvl ?? st.level) : null, fanOn && st.connected && !stale);
-    $("awOff").hidden = !(on || st.clean);
+    $("awOff").hidden = !((on && awOffOpen) || st.clean);
+    // Carbon health + stats, like the main screen
+    const x = st.x || {};
+    $("awCoachCard").hidden = x.lowH == null;
+    if (x.lowH != null) {
+      const pct = Math.min(1, x.lowH / (x.coachH || 4));
+      $("awCoachBar").style.width = Math.max(3, pct * 100) + "%"; $("awCoachBar").style.backgroundPosition = -pct * 200 + "px 0";
+      $("awCoachPct").textContent = pct < 0.5 ? "Good" : pct < 1 ? "Due soon" : "Clean burn due";
+      $("awCoachText").textContent = `${x.lowH.toFixed(1)} of ${x.coachH || 4} h on low`;
+      $("awBtnBurn").disabled = !(st.power === "running" && !st.clean && live);
+    }
+    $("awStats").hidden = !st.x;
+    $("awSVolts").textContent = st.volts ? (+st.volts).toFixed(1) + " V" : "—";
+    $("awSBody").textContent = x.bodyC != null ? show(x.bodyC) + "°" : "—";
+    $("awSHours").textContent = x.runH != null ? x.runH.toFixed(1) : "—";
     $("awClean").hidden = !!st.clean; $("awClean").disabled = !live;
     $("awOffNow").disabled = !live;
     $("awOffNow").textContent = st.clean ? "Skip clean burn · off now" : "Off now";
@@ -2471,6 +2489,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   // One tap starts. An Undo button shows for 15 s in case it was a mis-tap.
   let awUndoTimer = null;
   $("awPower").onclick = async () => {
+    if (awState && (awState.power === "running" || awState.power === "starting")) { awOffOpen = !awOffOpen; renderAway(); if (awOffOpen) $("awOff").scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
     if (!awState) return;
     $("awPower").disabled = true; $("awPower").textContent = "Sending…";
     trackBegin();
@@ -2500,6 +2519,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   $("awPlugOff").onclick = () => { if (confirm("Cut the heater's power? It turns the heater off first and waits for the cool-down.")) awaySend("plugoff", null, "Sent. Power is cut once the heater has cooled down."); };
   $("awPlugCycle").onclick = () => { if (confirm("Power-cycle the heater? Safe off, 30 seconds, then on.")) awaySend("plugcycle", null, "Sent. Safe off, 30 seconds, then power back on."); };
   $("awReset").onclick = () => awaySend("reset", null, "Sent. It clears the fault and stays off.");
+  $("awBtnBurn").onclick = () => awaySend("clean", null, "Sent. A 15-minute clean burn at full power starts, then it goes back to your setting.");
   $("awFuelFull").onclick = () => { if (confirm("Mark the tank as full?")) awaySend("fuelfull", null, "Sent. The fuel gauge is set to full."); };
   $("awFuelSet").onclick = () => {
     const tank = awState && awState.x && awState.x.tankGal;
