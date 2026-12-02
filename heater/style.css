@@ -646,3 +646,10 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 #awDial .arc, #awDial .arc-glow { stroke: url(#awEmber); }
 #awDial .d-disc { fill: url(#awDiscGrad); }
 .aw-dial { margin-top: 6px; }
+/* Bigger dial (about 20%): −/+ move to the bottom corners, beside the mode switch */
+.dial-wrap { padding-bottom: 8px; }
+.dial-wrap .dial { width: min(100%, 316px); max-width: 316px; flex: none; }
+.dial-wrap > .step { position: absolute; bottom: 2px; z-index: 1; }
+.dial-wrap > .step:first-child { left: 2px; }
+.dial-wrap > .step:nth-of-type(2), #plus, #awPlus { right: 2px; left: auto; }
+.dmodes { bottom: 2px; }
