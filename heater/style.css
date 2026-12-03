@@ -666,3 +666,6 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 .runfor button:disabled { opacity: .45; }
 .sb-timer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 8px 10px 8px 12px; border-radius: 12px; background: rgba(255,138,42,.1); color: var(--text); font-size: 13px; }
 .sb-timer button { border: 0; background: none; color: var(--muted); font-size: 15px; padding: 2px 6px; cursor: pointer; }
+.startin { margin-top: 2px; }
+.runfor.startin button.on { border-color: rgba(120,170,255,.6); background: rgba(120,170,255,.12); }
+.runfor[hidden] { display: none; }

@@ -9,7 +9,7 @@
 //    Protected by a PIN you choose; only a salted hash of it is stored.
 const GOVEE = "https://openapi.api.govee.com/router/api/v1/";
 const ALLOWED = { "user/devices": "GET", "device/state": "POST", "device/control": "POST" };
-const ACTIONS = new Set(["start", "stop", "stopnow", "fan", "fanlevel", "retry", "reset", "plugon", "plugoff", "plugcycle", "tune", "target", "mode", "level", "clean", "cleanstop", "fuel", "fuelfull", "schedon", "schedoff", "schedset", "altitude", "timer"]);
+const ACTIONS = new Set(["start", "stop", "stopnow", "fan", "fanlevel", "retry", "reset", "plugon", "plugoff", "plugcycle", "tune", "target", "mode", "level", "clean", "cleanstop", "fuel", "fuelfull", "schedon", "schedoff", "schedset", "altitude", "timer", "delay"]);
 
 // Storage: D1 (binding DB) when present — instant and generous free limits — with
 // the older KV namespace (binding EMBER) as fallback. Values missing from D1 are
@@ -89,6 +89,7 @@ function valid(action, v) {
     schedon: typeof v === "string" && /^[\w-]{1,20}$/.test(v), schedoff: typeof v === "string" && /^[\w-]{1,20}$/.test(v),
     altitude: v === 0 || v === 1,
     timer: Number.isInteger(v) && v >= 0 && v <= 720,
+    delay: Number.isInteger(v) && v >= 0 && v <= 1440,
     schedset: typeof v === "string" && /^(morning|midday|evening)\|[01]\|(both|start|stop)\|([01]\d|2[0-3]):[0-5]\d\|([01]\d|2[0-3]):[0-5]\d\|[\w-]{0,40}$/.test(v) }[action];
 }
 // Add commands to the queue the home device picks up (every few seconds).
@@ -260,6 +261,7 @@ const assistant = (() => {
     if (st.leftL != null) L.push(`FUEL: about ${gal(st.leftL)} left${x.tankGal ? ` of a ${x.tankGal} gal tank` : ""}${x.rateLph ? `; burning ${gal(x.rateLph)}/h now (≈ ${x.hoursLeft.now} h left at this level)` : ""}${x.hoursLeft ? `; ≈ ${x.hoursLeft.low} h at level ${x.minLevel ?? 2}, ≈ ${x.hoursLeft.max} h at level 10` : ""}.`);
     if (x.runH != null) L.push(`RUN TIME: today ${x.todayH} h (${gal(x.todayL * 1)}), last 7 days ${x.weekH} h (${gal(x.weekL * 1)}), total ${x.runH} h. Low-level running since the last clean burn: ${x.lowH} h (a clean burn is suggested every ${x.coachH} h).`);
     if (x.cleanMins != null) L.push(`Default shutdown burn-off: ${x.cleanMins} min.`);
+    if (x.delay) L.push(`Delayed start: turns on at ${new Date(x.delay.startAt).toISOString().slice(11, 16)} UTC, in about ${Math.max(0, Math.round((x.delay.startAt - Date.now()) / 60000))} min.`);
     if (x.timer) L.push(`Timer: off at ${new Date(x.timer.endAt).toISOString().slice(11, 16)} UTC, about ${Math.max(0, Math.round((x.timer.endAt - Date.now()) / 60000))} min left (includes a ${x.timer.burn}-min burn-off).`);
     if (x.altitude != null) L.push(`High altitude mode: ${x.altitude ? "on (mode " + x.altitude + ")" : "off"}.`);
     if (st.tunes && st.tunes.length) L.push(`Presets: ${st.tunes.map((t) => `${t.name} ${cToF(t.targetC)}°F`).join(", ")}.`);
@@ -362,6 +364,15 @@ const assistant = (() => {
       description: "Turn the heater's high altitude mode on or off (adjusts the fuel for thin air; for roughly 5,000 ft / 1,500 m and up). Off is the default.",
       schema: { type: "object", required: ["enabled"], properties: { enabled: { type: "boolean" } } },
       run: async (env, a) => { const r = await queue(env, "altitude", a.enabled ? 1 : 0); return r.error ? "Couldn't send: " + r.error : sent(env, `High altitude mode ${a.enabled ? "on" : "off"}.`); },
+    },
+    start_later: {
+      description: "Turn the heater on after a number of minutes (e.g. 90 = in an hour and a half). 0 cancels a delayed start. Combine with set_timer afterwards if it should also turn off after a while.",
+      schema: { type: "object", required: ["minutes"], properties: { minutes: { type: "integer", minimum: 0, maximum: 1440 } } },
+      run: async (env, a) => {
+        const m = Math.round(a.minutes);
+        const r = await queue(env, "delay", m);
+        return r.error ? "Couldn't send: " + r.error : sent(env, m ? `The heater will turn on in ${m} minutes.` : "Delayed start cancelled.");
+      },
     },
     set_timer: {
       description: "Run the heater for a total number of minutes, burn-off included, then it turns off by itself (e.g. 20 = heat 10 min + 10-min burn-off). Starts the heater if it's off; if it's on, it turns off after that time. 0 cancels the timer.",
@@ -518,7 +529,7 @@ const assistant = (() => {
   // "Accept: text/plain") for a plain-text reply that Siri can speak.
   const ROUTES = { status: "get_heater_status", on: "turn_on_heater", off: "turn_off_heater", temperature: "set_temperature", level: "set_power_level",
     fan: "fan_only", fanspeed: "set_fan_speed", preset: "choose_preset", clean: "start_clean_burn", cleanstop: "stop_clean_burn",
-    plug: "smart_plug", fault: "clear_fault", fuel: "log_fuel", schedule: "set_schedule", altitude: "set_high_altitude", timer: "set_timer" };
+    plug: "smart_plug", fault: "clear_fault", fuel: "log_fuel", schedule: "set_schedule", altitude: "set_high_altitude", timer: "set_timer", delay: "start_later" };
   async function api(request, env, url) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors() });
     const key = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "") || url.searchParams.get("key") || "";
