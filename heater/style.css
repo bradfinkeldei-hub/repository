@@ -669,3 +669,9 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 .startin { margin-top: 2px; }
 .runfor.startin button.on { border-color: rgba(120,170,255,.6); background: rgba(120,170,255,.12); }
 .runfor[hidden] { display: none; }
+.startat { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 0 6px; flex-wrap: wrap; }
+.startat[hidden] { display: none; }
+.startat span { font-size: 13px; color: var(--muted); }
+.startat input { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 7px 10px; font: inherit; font-size: 15px; color: var(--text); color-scheme: var(--scheme); }
+.startin .startin-set { color: var(--accent-text); font-weight: 600; }
+.runfor .runfor-label { flex-basis: 100%; text-align: center; margin: 0 0 2px; }

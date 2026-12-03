@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b0b0d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Ember Heater v1.78</title>
+<title>Ember Heater v1.79</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-512.png">
@@ -25,7 +25,7 @@
       <defs><linearGradient id="mg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5a1f"/><stop offset="1" stop-color="#ffc06a"/></linearGradient></defs>
       <path fill="url(#mg)" d="M32 4c2 10 14 16 14 32a14 14 0 0 1-28 0c0-7 3-11 6-14 0 5 2 8 5 9-1-10 1-19 3-27z"/>
     </svg>
-    <h1>Ember <span class="ver" data-version>v1.78</span></h1>
+    <h1>Ember <span class="ver" data-version>v1.79</span></h1>
     <p class="sub">Smarter control for your Hcalory heater</p>
     <button id="btnConnect" class="btn primary wide">Connect heater</button>
     <button id="btnAll" class="btn ghost wide">Don't see it? Show all devices</button>
@@ -40,7 +40,7 @@
 <!-- Main -->
 <section id="main" class="screen" hidden>
   <header class="top">
-    <div class="brand">Ember <span class="ver" data-version>v1.78</span></div>
+    <div class="brand">Ember <span class="ver" data-version>v1.79</span></div>
     <div class="pill" id="pill"><span class="dot"></span><span id="pillText">Connected</span></div>
     <button class="icon-btn" id="btnSettings" aria-label="Settings">
       <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
@@ -117,8 +117,9 @@
   <button id="btnPower" class="btn primary wide big">Start heating</button>
   <div class="runfor" id="mainRunFor"><span class="runfor-label" id="mainRunForLabel">Run for</span>
     <button type="button" data-min="20">20m</button><button type="button" data-min="30">30m</button><button type="button" data-min="60">1h</button><button type="button" data-min="120">2h</button><button type="button" data-min="custom">Custom</button></div>
-  <div class="runfor startin" id="mainStartIn"><span class="runfor-label">Start in</span>
-    <button type="button" data-min="30">30m</button><button type="button" data-min="60">1h</button><button type="button" data-min="90">1½h</button><button type="button" data-min="custom">Custom</button></div>
+  <div class="runfor startin" id="mainStartIn"><span class="runfor-label" id="mainStartInLabel">Start in</span>
+    <button type="button" data-min="30">30m</button><button type="button" data-min="60">1h</button><button type="button" data-min="90">1½h</button><button type="button" data-min="custom">Custom</button><button type="button" data-min="at" id="mainAtBtn">At…</button></div>
+  <div class="startat" id="mainStartAt" hidden><span>Start at</span><input type="time" id="mainAtTime" aria-label="Start time"><button type="button" class="btn small primary" id="mainAtGo">Set</button><button type="button" class="btn small" id="mainAtCancel">Cancel</button></div>
 
   <button id="btnFan" class="btn ghost wide fan-btn" hidden>Fan only (no heat)</button>
   <div class="fan-speed" id="fanBox" hidden><p class="burn-label">Fan speed</p><div class="bars fan-bars" id="fanBoxBars"></div></div>
@@ -267,8 +268,9 @@
   <button id="awPower" class="btn primary wide big" disabled>Start heating</button>
   <div class="runfor" id="awRunFor"><span class="runfor-label" id="awRunForLabel">Run for</span>
     <button type="button" data-min="20">20m</button><button type="button" data-min="30">30m</button><button type="button" data-min="60">1h</button><button type="button" data-min="120">2h</button><button type="button" data-min="custom">Custom</button></div>
-  <div class="runfor startin" id="awStartIn"><span class="runfor-label">Start in</span>
-    <button type="button" data-min="30">30m</button><button type="button" data-min="60">1h</button><button type="button" data-min="90">1½h</button><button type="button" data-min="custom">Custom</button></div>
+  <div class="runfor startin" id="awStartIn"><span class="runfor-label" id="awStartInLabel">Start in</span>
+    <button type="button" data-min="30">30m</button><button type="button" data-min="60">1h</button><button type="button" data-min="90">1½h</button><button type="button" data-min="custom">Custom</button><button type="button" data-min="at" id="awAtBtn">At…</button></div>
+  <div class="startat" id="awStartAt" hidden><span>Start at</span><input type="time" id="awAtTime" aria-label="Start time"><button type="button" class="btn small primary" id="awAtGo">Set</button><button type="button" class="btn small" id="awAtCancel">Cancel</button></div>
 
   <div class="aw-off" id="awOff" hidden>
     <div id="awClean"><p class="burn-label">Shut down with a burn-off at full power</p><div class="burn-pick" id="awBurn"><button type="button" data-min="1">1 min</button><button type="button" data-min="5">5 min</button><button type="button" data-min="10">10 min</button><button type="button" data-min="20">20 min</button></div></div>
@@ -554,7 +556,7 @@
     </div>
 
     <button class="btn ghost wide" id="btnDisconnect">Disconnect</button>
-    <p class="fine center"><span data-version>v1.78</span> · Unofficial app. Not made by or affiliated with Hcalory. The heater always runs its own safe cool-down.</p>
+    <p class="fine center"><span data-version>v1.79</span> · Unofficial app. Not made by or affiliated with Hcalory. The heater always runs its own safe cool-down.</p>
   </div>
 </div>
 

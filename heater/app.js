@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.78"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.79"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1298,18 +1298,30 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   }
   function renderDelay() {
     const on = heater && isOn(heater.status);
-    $("mainStartIn").hidden = !!on;
+    $("mainStartIn").hidden = !!on; if (on) $("mainStartAt").hidden = true;
     $("sbDelay").hidden = !delayStart;
+    $("mainStartInLabel").textContent = delayStart ? `Starts ${clock(delayStart.startAt)}` : "Start in";
+    $("mainStartInLabel").classList.toggle("startin-set", !!delayStart);
     if (delayStart) { const left = Math.max(0, Math.ceil(((delayStart.startAt - Date.now()) * FAST) / 60000)); $("sbDelayText").textContent = `⏰ Starts at ${clock(delayStart.startAt)} · in ${fmtDur(left)}`; }
   }
   $("mainStartIn").addEventListener("click", (e) => {
     const b = e.target.closest("[data-min]"); if (!b || !heater || !heater.proto) return;
     let m = b.dataset.min;
+    if (m === "at") return openStartAt("main");
     if (m === "custom") { m = prompt("Turn the heater on in how many minutes?", "45"); if (m == null) return; }
     if (!(+m > 0)) return toast("Enter a number of minutes.");
     setDelay(+m);
   });
   $("btnDelayX").onclick = () => setDelay(0);
+  // "At…": pick a clock time; it becomes "start in N minutes" (today, or tomorrow if that time has passed).
+  const minutesUntil = (hhmm) => { const [h, m] = String(hhmm).split(":").map(Number); const now = new Date(), t = new Date(now); t.setHours(h, m, 0, 0); if (t <= now) t.setDate(t.getDate() + 1); return Math.max(1, Math.round((t - now) / 60000)); };
+  const nextQuarter = () => { const d = new Date(Date.now() + 60 * 60000); d.setMinutes(Math.ceil(d.getMinutes() / 15) * 15, 0, 0); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+  function wireStartAt(pre, apply) {
+    $(pre + "AtCancel").onclick = () => ($(pre + "StartAt").hidden = true);
+    $(pre + "AtGo").onclick = () => { const v = $(pre + "AtTime").value; if (!v) return toast("Pick a time."); $(pre + "StartAt").hidden = true; apply(minutesUntil(v), v); };
+  }
+  const openStartAt = (pre) => { const box = $(pre + "StartAt"); box.hidden = !box.hidden; if (!box.hidden && !$(pre + "AtTime").value) $(pre + "AtTime").value = nextQuarter(); };
+  wireStartAt("main", (min) => setDelay(min));
 
   function renderStatusBar(s) {
     const max = maxLevel();
@@ -2549,7 +2561,9 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     const dl = st.x && st.x.delay;
     $("awDelay").hidden = !dl;
     if (dl) { const left = Math.max(0, Math.ceil((dl.startAt - (awNow || Date.now())) / 60000)); $("awDelayText").textContent = `⏰ Starts at ${clock(dl.startAt)} · in ${fmtDur(left)}`; }
-    $("awStartIn").hidden = on;
+    $("awStartIn").hidden = on; if (on) $("awStartAt").hidden = true;
+    $("awStartInLabel").textContent = dl ? `Starts ${clock(dl.startAt)}` : "Start in";
+    $("awStartInLabel").classList.toggle("startin-set", !!dl);
     $("awStartIn").querySelectorAll("button").forEach((b) => (b.disabled = !(st.connected && !stale) || fault));
     $("awRunFor").querySelectorAll("button").forEach((b) => (b.disabled = !(st.connected && !stale) || fault));
     $("awFan").hidden = false;
@@ -2638,10 +2652,13 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   $("awStartIn").addEventListener("click", (e) => {
     const b = e.target.closest("[data-min]"); if (!b || !awState) return;
     let m = b.dataset.min;
+    if (m === "at") return openStartAt("aw");
     if (m === "custom") { m = prompt("Turn the heater on in how many minutes?", "45"); if (m == null) return; }
     m = Math.round(+m); if (!(m > 0)) return;
     awaySend("delay", Math.min(1440, m), `Sent: the heater turns on in ${fmtDur(m)}.`);
   });
+  wireStartAt("aw", (min, v) => { const [h, mm] = v.split(":").map(Number); const d = new Date(); d.setHours(h, mm, 0, 0);
+    awaySend("delay", Math.min(1440, min), `Sent: the heater turns on at ${d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.`); });
   $("awDelayX").onclick = () => awaySend("delay", 0, "Sent: delayed start cancelled.");
   $("awTimerX").onclick = () => awaySend("timer", 0, "Sent: timer cancelled.");
   $("awBtnBurn").onclick = () => awaySend("clean", null, "Sent. A 15-minute clean burn at full power starts, then it goes back to your setting.");

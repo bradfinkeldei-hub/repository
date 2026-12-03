@@ -185,7 +185,7 @@ Commands go through the same path as away control, so the home device carries th
 
 **Run for a set time:** under Start heating, tap **Run for 20m / 30m / 1h / 2h / Custom**. The time includes the burn-off: "20m" with a 10-minute burn-off heats for 10 minutes, burns off for 10, and is off at exactly 20 minutes. While heating, the same row reads **Turn off in**. The status card shows when it will be off; tap ✕ to cancel. Also from away and by voice ("run the heater for 45 minutes").
 
-**Start later:** the **Start in 30m / 1h / 1½h / Custom** row turns the heater on after that long (for example in an hour and a half). The status card shows when it will start; ✕ cancels. Also from away and by voice ("turn the heater on in 90 minutes").
+**Start later:** the **Start in 30m / 1h / 1½h / Custom / At…** row turns the heater on after that long (for example in an hour and a half), or at a clock time with **At…** (today, or tomorrow if that time has passed). The row then shows "Starts 6:30 AM". The status card shows when it will start; ✕ cancels. Also from away and by voice ("turn the heater on in 90 minutes").
 
 ## Good to know
 
