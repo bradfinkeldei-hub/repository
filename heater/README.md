@@ -38,6 +38,7 @@ and `CACHE` in `sw.js`, then run `./release.sh` to build `ember-heater-vX.Y.zip`
 
 | Version | Changes |
 | --- | --- |
+| v1.80 | Run for / Start in labels back on the same line as their buttons; removed the 20m and 1½h options (Custom still covers them); the time picker Set button is orange. |
 | v1.79 | Start at a clock time: At… in the Start in row opens a time picker (today, or tomorrow if the time has passed). Once set, the row shows "Starts 6:30 AM" (as does the status card). Also from away. Row labels now sit above their buttons so everything fits. |
 | v1.78 | Start in X: a Start in 30m / 1h / 1½h / Custom row under Run for turns the heater on after that time; countdown with cancel in the status card. Also from away, by voice (start_later) and /api/delay. |
 | v1.77 | Run for X: Run for 20m / 30m / 1h / 2h / Custom under Start heating, burn-off included (20m with a 10-min burn-off = 10 min heating + 10 min burn-off, off at 20). Turn off in… while heating; countdown with cancel in the status card. Also from away, by voice (set_timer, run_minutes) and the web API (/api/timer). |

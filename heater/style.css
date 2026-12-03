@@ -674,4 +674,9 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 .startat span { font-size: 13px; color: var(--muted); }
 .startat input { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 7px 10px; font: inherit; font-size: 15px; color: var(--text); color-scheme: var(--scheme); }
 .startin .startin-set { color: var(--accent-text); font-weight: 600; }
-.runfor .runfor-label { flex-basis: 100%; text-align: center; margin: 0 0 2px; }
+.runfor { flex-wrap: nowrap; gap: 5px; }
+.runfor button { padding: 7px 11px; }
+.runfor .runfor-label { white-space: nowrap; }
+.startat .at-set, .startat .at-cancel { border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.startat .at-set { border: 1px solid rgba(255,138,42,.6); background: linear-gradient(90deg, #ff7a1a, #ffa33a); color: #1a0d03; }
+.startat .at-cancel { border: 1px solid var(--line); background: var(--surface); color: var(--text); }
