@@ -183,6 +183,8 @@ Commands go through the same path as away control, so the home device carries th
 
 **Schedule:** three daily slots (Morning, Midday, Evening). For each, pick **On & off** (on at one time, off at another), **Turn on** (only turns on, with the preset you pick), or **Turn off** (only turns off, with your burn-off, even if you started the heater yourself). Example: Morning *On & off* 4:00 → 7:00, Evening *Turn off* at 10:00 PM. You can also see and change the schedule from **Control from away** on your phone (tap Schedule, edit a slot, tap Save), or ask Claude: "turn the heater off at 10 PM every evening".
 
+**Run for a set time:** under Start heating, tap **Run for 20m / 30m / 1h / 2h / Custom**. The time includes the burn-off: "20m" with a 10-minute burn-off heats for 10 minutes, burns off for 10, and is off at exactly 20 minutes. While heating, the same row reads **Turn off in**. The status card shows when it will be off; tap ✕ to cancel. Also from away and by voice ("run the heater for 45 minutes").
+
 ## Good to know
 
 - **Keep the app open and your screen unlocked** during a clean shutdown or a scheduled start. On iPhone, set **Settings → Display & Brightness → Auto-Lock → Never** while you're using the heater.

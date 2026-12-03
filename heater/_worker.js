@@ -9,7 +9,7 @@
 //    Protected by a PIN you choose; only a salted hash of it is stored.
 const GOVEE = "https://openapi.api.govee.com/router/api/v1/";
 const ALLOWED = { "user/devices": "GET", "device/state": "POST", "device/control": "POST" };
-const ACTIONS = new Set(["start", "stop", "stopnow", "fan", "fanlevel", "retry", "reset", "plugon", "plugoff", "plugcycle", "tune", "target", "mode", "level", "clean", "cleanstop", "fuel", "fuelfull", "schedon", "schedoff", "schedset", "altitude"]);
+const ACTIONS = new Set(["start", "stop", "stopnow", "fan", "fanlevel", "retry", "reset", "plugon", "plugoff", "plugcycle", "tune", "target", "mode", "level", "clean", "cleanstop", "fuel", "fuelfull", "schedon", "schedoff", "schedset", "altitude", "timer"]);
 
 // Storage: D1 (binding DB) when present — instant and generous free limits — with
 // the older KV namespace (binding EMBER) as fallback. Values missing from D1 are
@@ -88,6 +88,7 @@ function valid(action, v) {
     fuel: typeof v === "number" && v >= 0 && v <= 200,
     schedon: typeof v === "string" && /^[\w-]{1,20}$/.test(v), schedoff: typeof v === "string" && /^[\w-]{1,20}$/.test(v),
     altitude: v === 0 || v === 1,
+    timer: Number.isInteger(v) && v >= 0 && v <= 720,
     schedset: typeof v === "string" && /^(morning|midday|evening)\|[01]\|(both|start|stop)\|([01]\d|2[0-3]):[0-5]\d\|([01]\d|2[0-3]):[0-5]\d\|[\w-]{0,40}$/.test(v) }[action];
 }
 // Add commands to the queue the home device picks up (every few seconds).
@@ -259,6 +260,7 @@ const assistant = (() => {
     if (st.leftL != null) L.push(`FUEL: about ${gal(st.leftL)} left${x.tankGal ? ` of a ${x.tankGal} gal tank` : ""}${x.rateLph ? `; burning ${gal(x.rateLph)}/h now (≈ ${x.hoursLeft.now} h left at this level)` : ""}${x.hoursLeft ? `; ≈ ${x.hoursLeft.low} h at level ${x.minLevel ?? 2}, ≈ ${x.hoursLeft.max} h at level 10` : ""}.`);
     if (x.runH != null) L.push(`RUN TIME: today ${x.todayH} h (${gal(x.todayL * 1)}), last 7 days ${x.weekH} h (${gal(x.weekL * 1)}), total ${x.runH} h. Low-level running since the last clean burn: ${x.lowH} h (a clean burn is suggested every ${x.coachH} h).`);
     if (x.cleanMins != null) L.push(`Default shutdown burn-off: ${x.cleanMins} min.`);
+    if (x.timer) L.push(`Timer: off at ${new Date(x.timer.endAt).toISOString().slice(11, 16)} UTC, about ${Math.max(0, Math.round((x.timer.endAt - Date.now()) / 60000))} min left (includes a ${x.timer.burn}-min burn-off).`);
     if (x.altitude != null) L.push(`High altitude mode: ${x.altitude ? "on (mode " + x.altitude + ")" : "off"}.`);
     if (st.tunes && st.tunes.length) L.push(`Presets: ${st.tunes.map((t) => `${t.name} ${cToF(t.targetC)}°F`).join(", ")}.`);
     if (x.sched) L.push(`Schedule (every day): ${x.sched.map((s) => `${s.name} ${!s.on ? "off" : s.act === "start" ? `turns on at ${s.start}` : s.act === "stop" ? `turns off at ${s.stop}` : `on ${s.start}, off ${s.stop}`}`).join("; ")}${st.schedNext ? ` (next: ${st.schedNext})` : ""}.`);
@@ -282,6 +284,7 @@ const assistant = (() => {
       schema: { type: "object", properties: {
         preset: { type: "string", description: "Name of a saved preset, e.g. Comfort" },
         temperature: { type: "number", description: "Thermostat target temperature" },
+        run_minutes: { type: "integer", minimum: 2, maximum: 720, description: "Optional: run for this many minutes in total (burn-off included), then turn off" },
         unit: { type: "string", enum: ["F", "C"], description: "Unit for temperature (default F)" } } },
       run: async (env, a) => {
         const st = await state(env), more = [];
@@ -295,10 +298,11 @@ const assistant = (() => {
           if (!(c >= 4 && c <= 32)) return "That temperature is out of range (40–90°F / 4–32°C).";
           more.push(["mode", "thermo"], ["target", c]); what += ` at ${cToF(c)}°F`;
         }
+        if (a.run_minutes) more.push(["timer", Math.round(a.run_minutes)]);
         const on = st && (st.power === "running" || st.power === "starting");
         if (on && !more.length) return "The heater is already on.\n\nCurrent status:\n" + describe(st).text;
         const r = on ? (more.length ? await queue(env, more[0][0], more[0][1], more.slice(1)) : { cmd: true })
-          : more.length ? await queue(env, more[0][0], more[0][1], [...more.slice(1), ["start", null]]) : await queue(env, "start", null);
+          : more.length ? await queue(env, more[0][0], more[0][1], [...more.slice(1), ...(more.some(([k]) => k === "timer") ? [] : [["start", null]])]) : await queue(env, "start", null);
         if (r.error) return "Couldn't send: " + r.error;
         return sent(env, on ? what.replace("Turning the heater on", "The heater is already on; changing it") + "." : what + ".");
       },
@@ -358,6 +362,15 @@ const assistant = (() => {
       description: "Turn the heater's high altitude mode on or off (adjusts the fuel for thin air; for roughly 5,000 ft / 1,500 m and up). Off is the default.",
       schema: { type: "object", required: ["enabled"], properties: { enabled: { type: "boolean" } } },
       run: async (env, a) => { const r = await queue(env, "altitude", a.enabled ? 1 : 0); return r.error ? "Couldn't send: " + r.error : sent(env, `High altitude mode ${a.enabled ? "on" : "off"}.`); },
+    },
+    set_timer: {
+      description: "Run the heater for a total number of minutes, burn-off included, then it turns off by itself (e.g. 20 = heat 10 min + 10-min burn-off). Starts the heater if it's off; if it's on, it turns off after that time. 0 cancels the timer.",
+      schema: { type: "object", required: ["minutes"], properties: { minutes: { type: "integer", minimum: 0, maximum: 720 } } },
+      run: async (env, a) => {
+        const m = Math.round(a.minutes);
+        const r = await queue(env, "timer", m);
+        return r.error ? "Couldn't send: " + r.error : sent(env, m ? `Timer set: ${m} minutes in total, including the burn-off, then off.` : "Timer cancelled.");
+      },
     },
     set_fan_speed: {
       description: "Change the fan speed (1–10) while in fan-only mode.",
@@ -505,7 +518,7 @@ const assistant = (() => {
   // "Accept: text/plain") for a plain-text reply that Siri can speak.
   const ROUTES = { status: "get_heater_status", on: "turn_on_heater", off: "turn_off_heater", temperature: "set_temperature", level: "set_power_level",
     fan: "fan_only", fanspeed: "set_fan_speed", preset: "choose_preset", clean: "start_clean_burn", cleanstop: "stop_clean_burn",
-    plug: "smart_plug", fault: "clear_fault", fuel: "log_fuel", schedule: "set_schedule", altitude: "set_high_altitude" };
+    plug: "smart_plug", fault: "clear_fault", fuel: "log_fuel", schedule: "set_schedule", altitude: "set_high_altitude", timer: "set_timer" };
   async function api(request, env, url) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors() });
     const key = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "") || url.searchParams.get("key") || "";

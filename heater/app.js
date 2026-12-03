@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.76"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.77"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -896,6 +896,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       }
     }
     schedule();
+    runTimerTick();
     if (!drag && Date.now() >= settleUntil && $("dLabel").textContent !== "SET TO") renderDial();
     thermostat();
     if (fanWhenOff && heater.status && heater.status.power === "off" && !recovering) {
@@ -1222,6 +1223,58 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     if (busy && !document.hidden) artRaf = requestAnimationFrame(artFrame);
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden) artKick(); });
+  /* ---------------- Run for X minutes (burn-off included) ----------------
+   * "Run for 20 min" with a 10-min burn-off = heat 10 min, burn off 10 min, off at
+   * exactly 20 min. Works on a heater that's already on ("Turn off in…"). */
+  let runTimer = store.get("runTimer", null); // { endAt, burn, total, at }
+  const burnPref = () => Math.max(0, +(tune().clean ?? S.cleanMins) || 0);
+  function setRunTimer(min, remote = false) {
+    min = Math.round(+min || 0);
+    if (!min) { if (runTimer) { runTimer = null; store.set("runTimer", null); log("· timer cancelled"); if (!remote) toast("Timer cancelled"); } renderTimer(); return; }
+    min = Math.max(2, Math.min(720, min));
+    let burn = burnPref(); if (burn >= min) burn = Math.max(1, Math.floor(min / 2));
+    runTimer = { endAt: Date.now() + (min * 60000) / FAST, burn, total: min, at: Date.now(), fired: false };
+    // A shutdown burn-off in progress: cancel it and keep heating for the new time.
+    if (clean && clean.kind === "shutdown") { clean = null; store.set("clean", null); $("clean").hidden = true; lastThermo = 0; }
+    store.set("runTimer", runTimer);
+    const s = heater && heater.status;
+    log(`· timer: ${min} min total (${min - burn} heating + ${burn} burn-off)`);
+    if (!remote) toast(`${isOn(s) ? "Turning off" : "Running"} in ${min} min: ${min - burn} min heating, then ${burn}-min burn-off. Off at ${clock(runTimer.endAt)}.`, 6000);
+    renderTimer();
+    if (s && (s.power === "off" || s.power === "cooling") && !clean) { lastThermo = 0; heater.startVerified(); }
+  }
+  const clock = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  function runTimerTick() {
+    if (!runTimer || !heater || !heater.status) return;
+    const s = heater.status, burnAt = runTimer.endAt - (runTimer.burn * 60000) / FAST;
+    // Done: the burn-off has run (or it was turned off another way).
+    if (!clean && ((runTimer.fired && heater.stopAt > runTimer.at) || (!isOn(s) && Date.now() - runTimer.at > 180000 / FAST))) { runTimer = null; store.set("runTimer", null); renderTimer(); return; }
+    if (!runTimer.fired && Date.now() >= burnAt && isOn(s) && !clean) {
+      runTimer.fired = true; store.set("runTimer", runTimer);
+      log("· timer: starting the burn-off"); toast(`Timer: ${runTimer.burn}-min burn-off, then off.`, 5000);
+      beginClean("shutdown", runTimer.burn);
+    }
+    renderTimer();
+  }
+  function renderTimer() {
+    const on = heater && isOn(heater.status);
+    $("mainRunForLabel").textContent = on ? "Turn off in" : "Run for";
+    $("sbTimer").hidden = !runTimer;
+    if (runTimer) {
+      const left = Math.max(0, Math.round(((runTimer.endAt - Date.now()) * FAST) / 60000));
+      const burning = clean && clean.kind === "shutdown";
+      $("sbTimerText").textContent = burning ? `⏱ Burn-off · off at ${clock(runTimer.endAt)}` : `⏱ Off at ${clock(runTimer.endAt)} · ${left} min left (incl. ${runTimer.burn}-min burn-off)`;
+    }
+  }
+  $("mainRunFor").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-min]"); if (!b || !heater || !heater.proto) return;
+    let m = b.dataset.min;
+    if (m === "custom") { m = prompt(`Total minutes, burn-off included (your burn-off is ${burnPref()} min):`, "45"); if (m == null) return; }
+    if (!(+m > 0)) return toast("Enter a number of minutes.");
+    setRunTimer(+m);
+  });
+  $("btnTimerX").onclick = () => setRunTimer(0);
+
   function renderStatusBar(s) {
     const max = maxLevel();
     let state = "off", label = "Connecting…";
@@ -1274,7 +1327,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     $("manualView").hidden = true;
     $("presetBox").hidden = S.mode !== "thermo";
     document.querySelectorAll(".seg-btn[data-mode]").forEach((b) => b.classList.toggle("on", b.dataset.mode === S.mode));
-    renderDial(); renderManual();
+    renderDial(); renderManual(); renderTimer();
 
     // Status line
     let line = s ? POWER_TEXT[s.power] || "On" : "Waiting for heater…";
@@ -1965,6 +2018,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
           hoursLeft: { now: running ? +(left / fuelRate(s.level)).toFixed(1) : null, low: +(left / fuelRate(lo)).toFixed(1), max: +(left / fuelRate(maxLevel())).toFixed(1) },
           sched: S.sched.map((x) => ({ id: x.id, name: x.name, on: !!x.on, act: x.act || "both", start: x.start, stop: x.stop, tune: x.tune, burn: slotBurn(x) })),
           cleanLeftMin: clean ? Math.max(0, Math.round((clean.endAt - Date.now()) / 60000)) : null,
+          timer: runTimer ? { endAt: runTimer.endAt, burn: runTimer.burn, total: runTimer.total, burnPref: burnPref() } : null,
         };
       })(),
     };
@@ -1997,6 +2051,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     }
     else if (c.action === "fuel" && +c.value >= 0) { setFuel(Math.min(S.tankGal, +c.value)); }
     else if (c.action === "fuelfull") { setFuel(S.tankGal); }
+    else if (c.action === "timer" && Number.isInteger(+c.value)) { setRunTimer(+c.value, true); }
     else if (c.action === "schedset" && typeof c.value === "string") {
       // "slot|on|act|start|stop|preset" from the away screen or an assistant.
       const [id, on, act, start, stop, tuneId] = c.value.split("|");
@@ -2034,7 +2089,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       // Publish status: right away for important changes, otherwise at most every 3 min
       // (and every 10 min regardless) to stay inside Cloudflare's free KV limits.
       const st = snapshot();
-      const key = JSON.stringify([st.plug && st.plug.on, st.plug && st.plug.busy, st.connected, st.power, st.fault, !!st.clean, st.mode, st.tuneId, Math.round(st.targetC * 2), st.tunes.map((t) => t.id + t.name + t.targetC).join(), JSON.stringify(st.x && st.x.sched), st.leftL != null && Math.round(st.leftL * 10)]);
+      const key = JSON.stringify([st.plug && st.plug.on, st.plug && st.plug.busy, st.connected, st.power, st.fault, !!st.clean, st.mode, st.tuneId, Math.round(st.targetC * 2), st.tunes.map((t) => t.id + t.name + t.targetC).join(), JSON.stringify(st.x && st.x.sched), st.leftL != null && Math.round(st.leftL * 10), st.x && st.x.timer && st.x.timer.endAt]);
       const minor = JSON.stringify([st.level, st.roomC == null ? null : Math.round(st.roomC), Math.round(st.leftL / GAL * 4), st.power]);
       const since = Date.now() - gwPushAt;
       // Watched: send any change within 10 s and check in every minute.
@@ -2447,6 +2502,13 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       $("awFuelSet").disabled = $("awFuelFull").disabled = !(st.connected && !stale);
     }
     renderAwSched(st, stale);
+    // Timer (Run for X, burn-off included)
+    const tm = st.x && st.x.timer;
+    $("awTimer").hidden = !tm;
+    if (tm) { const left = Math.max(0, Math.round((tm.endAt - (awNow || Date.now())) / 60000));
+      $("awTimerText").textContent = st.clean && st.clean.kind === "shutdown" ? `⏱ Burn-off · off at ${clock(tm.endAt)}` : `⏱ Off at ${clock(tm.endAt)} · ${left} min left (incl. ${tm.burn}-min burn-off)`; }
+    $("awRunForLabel").textContent = on ? "Turn off in" : "Run for";
+    $("awRunFor").querySelectorAll("button").forEach((b) => (b.disabled = !(st.connected && !stale) || fault));
     $("awFan").hidden = false;
     $("awFan").disabled = !(st.connected && !stale);
     $("awFan").textContent = fanOn ? "Stop fan" : fault ? "Clear fault and run fan only" : on ? "Stop heat, fan only" : "Fan only (no heat)";
@@ -2519,6 +2581,18 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   $("awPlugOff").onclick = () => { if (confirm("Cut the heater's power? It turns the heater off first and waits for the cool-down.")) awaySend("plugoff", null, "Sent. Power is cut once the heater has cooled down."); };
   $("awPlugCycle").onclick = () => { if (confirm("Power-cycle the heater? Safe off, 30 seconds, then on.")) awaySend("plugcycle", null, "Sent. Safe off, 30 seconds, then power back on."); };
   $("awReset").onclick = () => awaySend("reset", null, "Sent. It clears the fault and stays off.");
+  $("awRunFor").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-min]"); if (!b || !awState) return;
+    let m = b.dataset.min;
+    const bp = (awState.x && awState.x.timer && awState.x.timer.burnPref) ?? (awState.x && awState.x.cleanMins) ?? 10;
+    if (m === "custom") { m = prompt(`Total minutes, burn-off included (burn-off is ${bp} min):`, "45"); if (m == null) return; }
+    m = Math.round(+m); if (!(m > 0)) return;
+    const on = awState.power === "running" || awState.power === "starting";
+    const burn = bp >= m ? Math.max(1, Math.floor(m / 2)) : bp;
+    if (!on) trackBegin();
+    awaySend("timer", Math.min(720, Math.max(2, m)), `Sent: ${on ? "turn off" : "run"} in ${m} min (${m - burn} heating + ${burn}-min burn-off).`).then((ok) => { if (!on) { if (ok) { awStart.sent = true; renderTrack(); } else trackEnd(); } });
+  });
+  $("awTimerX").onclick = () => awaySend("timer", 0, "Sent: timer cancelled.");
   $("awBtnBurn").onclick = () => awaySend("clean", null, "Sent. A 15-minute clean burn at full power starts, then it goes back to your setting.");
   $("awFuelFull").onclick = () => { if (confirm("Mark the tank as full?")) awaySend("fuelfull", null, "Sent. The fuel gauge is set to full."); };
   $("awFuelSet").onclick = () => {

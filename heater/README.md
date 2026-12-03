@@ -38,6 +38,7 @@ and `CACHE` in `sw.js`, then run `./release.sh` to build `ember-heater-vX.Y.zip`
 
 | Version | Changes |
 | --- | --- |
+| v1.77 | Run for X: Run for 20m / 30m / 1h / 2h / Custom under Start heating, burn-off included (20m with a 10-min burn-off = 10 min heating + 10 min burn-off, off at 20). Turn off in… while heating; countdown with cancel in the status card. Also from away, by voice (set_timer, run_minutes) and the web API (/api/timer). |
 | v1.76 | Away screen now matches the main app section for section: dial, status card below it, Start / Turn off (Turn off opens the burn-off choices), fan, presets, Carbon health, Fuel, Plug, Schedule and the Battery / Heater / Total hours tiles. Only the connection status at the top differs. |
 | v1.75 | Dial about 20% bigger (with the heater picture); − and + moved to the bottom corners beside the mode switch. Same on the away screen. |
 | v1.74 | Fixes "Heating, level 10" showing right after Start: the TB2S reports steps 0, 1 and 3 while igniting (only step 5 means burning), so those now show as Igniting with no level, and the thermostat waits until it is really burning. Matches what the heater reports, at home and away. |
