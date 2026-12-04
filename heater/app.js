@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.80"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.81"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -2058,7 +2058,8 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
         const running = s && s.power === "running";
         const lo = Math.max(1, S.minLevel || 2);
         return {
-          version: VERSION, unit: S.unit, altitude: s && s.altitude != null ? s.altitude : null, bodyC: s && s.power !== "off" ? bodyC() : null, hum: useGovee() && govee.hum != null ? Math.round(govee.hum) : null,
+          version: VERSION, unit: S.unit, outLoc: S.outside ? { lat: S.outside.lat, lon: S.outside.lon } : null,
+          line: $("statusLine").textContent, teach: $("teach").textContent, altitude: s && s.altitude != null ? s.altitude : null, bodyC: s && s.power !== "off" ? bodyC() : null, hum: useGovee() && govee.hum != null ? Math.round(govee.hum) : null,
           heaterRoomC: s && s.ambient != null ? (heaterUnit() === "F" ? fToC(s.ambient) : s.ambient) : null,
           runH: +(stats.runSec / 3600).toFixed(1), todayH: +(today.sec / 3600).toFixed(1), todayL: +today.L.toFixed(2), weekH: +(week.sec / 3600).toFixed(1), weekL: +week.L.toFixed(2),
           lowH: +(stats.lowSec / 3600).toFixed(1), coachH: S.coachHours, cleanMins: S.cleanMins, minLevel: lo, tankGal: S.tankGal,
@@ -2271,7 +2272,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   }
 
   /* ----- Away (your phone) ----- */
-  let awOffOpen = false;
+  let awOffOpen = false; const awOut = { c: null, at: 0 };
   let awTimer = null, awState = null, awNow = 0, awPending = null, awArmed = 0, awTarget = null, awTargetTimer = null, awView = null, awLvl = null;
   function openAway() {
     if (!S.awayPin) return openPin("away");
@@ -2517,7 +2518,12 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     const view = awView || st.mode;
     document.querySelectorAll("#away [data-awmode]").forEach((b) => b.classList.toggle("on", b.dataset.awmode === view));
     const lvlNow = awLvl ?? (st.mode === "manual" ? (on && st.level != null ? st.level : st.manualLevel) : on ? st.level : null) ?? 1;
-    paintDial("aw", { mode: view, temp: awTarget ?? show(st.targetC), level: lvlNow, max, roomC: st.roomC, outC: st.outC, on, setting: awTarget != null && !!awTargetTimer });
+    // Outside: from the home device, or (backup) fetched here for the heater's location.
+    const ol = st.x && st.x.outLoc;
+    if (st.outC == null && ol && Date.now() - awOut.at > 15 * 60000) { awOut.at = Date.now(); weatherAt(ol.lat, ol.lon).then((c) => { if (c != null) { awOut.c = c; renderAway(); } }); }
+    const outC = st.outC ?? awOut.c;
+    paintDial("aw", { mode: view, temp: awTarget ?? show(st.targetC), level: lvlNow, max, roomC: st.roomC, outC, on, setting: awTarget != null && !!awTargetTimer });
+    $("awLine").textContent = (st.x && st.x.line) || ""; $("awTeach").textContent = (st.x && st.x.teach) || "";
     $("awPresets").hidden = view !== "thermo";
 
     // Power: start, or shut down (clean or right away)
@@ -2550,6 +2556,14 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       const h = x.hoursLeft;
       $("awFuelHours").textContent = !h ? "" : (h.now != null && st.power === "running" ? `≈ ${hrsText(h.now)} left at level ${st.level}` : `≈ ${hrsText(h.low)} at level ${x.minLevel || 2} · ${hrsText(h.max)} at level 10`);
       $("awFuelSet").disabled = $("awFuelFull").disabled = !(st.connected && !stale);
+      // Today + hours left at each level, like the main screen
+      $("awFuelText").textContent = x.todayH != null ? `Today ${x.todayH.toFixed(1)} h · ${(x.todayL / GAL).toFixed(2)} gal` : "";
+      const rate = (l) => 0.16 + (0.62 - 0.16) * (l - 1) / (max - 1);
+      const hrsAt = Array.from({ length: max }, (_, i) => st.leftL / rate(i + 1)), top = Math.max(...hrsAt) || 1, cur = on ? st.level : null;
+      const rt = $("awRuntime");
+      if (rt.children.length !== max) rt.innerHTML = hrsAt.map((_, i) => `<div class="rt-col"><b></b><i><u></u></i><span>${i + 1}</span></div>`).join("");
+      [...rt.children].forEach((col, i) => { col.classList.toggle("on", cur === i + 1); col.querySelector("b").textContent = hrsText(hrsAt[i]); col.querySelector("u").style.height = Math.max(4, (hrsAt[i] / top) * 100) + "%"; });
+      $("awRtNow").textContent = cur ? `Now: level ${cur}` : "Level";
     }
     renderAwSched(st, stale);
     // Timer (Run for X, burn-off included)
@@ -2771,14 +2785,19 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     const city = S.outside && S.outside.city ? " · " + S.outside.city.slice(0, 18) : "";
     el.textContent = outFresh() ? "Outside " + show(out.c) + "°" : "";
   }
+  // Outside temperature: straight from the weather service, or through this site's /weather relay
+  // (some in-app browsers block the direct call). Also used by the away screen as a backup.
+  async function weatherAt(lat, lon) {
+    for (const u of [`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m`, `weather?lat=${lat}&lon=${lon}`]) {
+      try { const j = await (await fetch(u, { cache: "no-store" })).json(); const c = j && j.current && j.current.temperature_2m; if (typeof c === "number") return c; } catch {}
+    }
+    return null;
+  }
   async function outsideFetch() {
     if (!S.outside) return;
-    try {
-      const u = `https://api.open-meteo.com/v1/forecast?latitude=${S.outside.lat}&longitude=${S.outside.lon}&current=temperature_2m`;
-      const j = await (await fetch(u, { cache: "no-store" })).json();
-      const c = j && j.current && j.current.temperature_2m;
-      if (typeof c === "number") { out.c = c; out.at = Date.now(); store.set("outside", out); renderOutside(); }
-    } catch (e) { log("✗ outside temp: " + e.message); }
+    const c = await weatherAt(S.outside.lat, S.outside.lon);
+    if (c != null) { out.c = c; out.at = Date.now(); store.set("outside", out); renderOutside(); }
+    else log("✗ outside temp: no reading from the weather service");
   }
   const r2 = (n) => Math.round(n * 100) / 100;
   const gps = () => new Promise((ok) => {

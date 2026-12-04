@@ -184,6 +184,15 @@ export default {
     if (url.pathname.startsWith("/remote/")) return remote(request, env, url.pathname.slice("/remote/".length));
     if (url.pathname.startsWith("/mcp/") || url.pathname === "/mcp") return assistant.mcp(request, env, url);
     if (url.pathname.startsWith("/api/")) return assistant.api(request, env, url);
+    // Weather relay (outside temperature): some in-app browsers can't reach the weather service directly.
+    if (url.pathname === "/weather" && request.method === "GET") {
+      const lat = +url.searchParams.get("lat"), lon = +url.searchParams.get("lon");
+      if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return json(400, { code: 400, message: "lat/lon" });
+      try {
+        const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&current=temperature_2m`, { cf: { cacheTtl: 600 } });
+        return new Response(await r.text(), { status: r.status, headers: { "Content-Type": "application/json", "Cache-Control": "max-age=600" } });
+      } catch { return json(502, { code: 502, message: "Couldn't reach the weather service" }); }
+    }
     // Troubleshooting logs: write-only from the app (read via the Cloudflare dashboard/API, never from the site).
     if (url.pathname === "/diag" && request.method === "POST") {
       if (!kv(env)) return json(503, { code: 503, message: "NOT_SET_UP" });
