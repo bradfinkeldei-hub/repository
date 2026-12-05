@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0c0f">
+<title>Home</title>
+<style>
+  /* Edit device list in the DEVICES block in the script below. */
+  :root{
+    --bg:#0b0c0f; --card:rgba(255,255,255,.045); --line:rgba(255,255,255,.08);
+    --text:#f4f4f5; --muted:#8b8d94; --warm:#f5a35c; --cool:#7cc4ff; --on:#e9e3d6;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  body{min-height:100vh;background:
+    radial-gradient(900px 500px at 85% -10%,rgba(245,163,92,.10),transparent 60%),
+    radial-gradient(700px 500px at -10% 110%,rgba(124,196,255,.07),transparent 60%),var(--bg)}
+  .wrap{max-width:720px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 20px 40px}
+  header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:28px}
+  .eyebrow{color:var(--muted);font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+  h1{font-size:34px;font-weight:600;letter-spacing:-.02em;margin:4px 0 0}
+  .gear{background:none;border:1px solid var(--line);color:var(--muted);width:40px;height:40px;
+    border-radius:12px;cursor:pointer;font-size:18px}
+  .master{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:28px}
+  .mbtn{border:1px solid var(--line);border-radius:22px;padding:22px;text-align:left;cursor:pointer;
+    color:var(--text);background:var(--card);backdrop-filter:blur(20px);transition:.2s}
+  .mbtn:active{transform:scale(.98)}
+  .mbtn.on{background:linear-gradient(135deg,#f2c48d,#e08a45);color:#1a1006;border-color:transparent}
+  .mbtn b{display:block;font-size:20px;font-weight:600}
+  .mbtn span{font-size:13px;opacity:.7}
+  .label{color:var(--muted);font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin:0 4px 12px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
+  .card{position:relative;border:1px solid var(--line);border-radius:22px;padding:18px;background:var(--card);
+    backdrop-filter:blur(20px);cursor:pointer;transition:.25s;min-height:150px;display:flex;flex-direction:column}
+  .card:active{transform:scale(.98)}
+  .card.is-on{background:rgba(245,163,92,.09);border-color:rgba(245,163,92,.35)}
+  .card.cool.is-on{background:rgba(124,196,255,.08);border-color:rgba(124,196,255,.35)}
+  .card.off-line{opacity:.45;cursor:default}
+  .icon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.06);font-size:20px}
+  .is-on .icon{background:var(--warm);color:#1a1006}
+  .cool.is-on .icon{background:var(--cool);color:#04121f}
+  .name{margin-top:auto;font-weight:600;font-size:16px}
+  .state{color:var(--muted);font-size:13px;margin-top:2px}
+  .toggle{position:absolute;top:18px;right:18px;width:44px;height:26px;border-radius:13px;background:rgba(255,255,255,.12);transition:.25s}
+  .toggle::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.25s}
+  .is-on .toggle{background:var(--warm)} .cool.is-on .toggle{background:var(--cool)}
+  .is-on .toggle::after{left:21px}
+  .note{color:var(--muted);font-size:12px;text-align:center;margin-top:28px}
+  .demo{display:inline-block;padding:3px 10px;border:1px solid var(--line);border-radius:20px}
+  dialog{background:#15161a;color:var(--text);border:1px solid var(--line);border-radius:22px;padding:24px;width:min(420px,92vw)}
+  dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(6px)}
+  dialog h2{margin:0 0 6px;font-size:20px} dialog p{color:var(--muted);margin:0 0 18px;font-size:13px}
+  dialog label{display:block;font-size:12px;color:var(--muted);margin:12px 0 6px}
+  dialog input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0e0f12;color:var(--text);font:inherit}
+  .row{display:flex;gap:10px;margin-top:20px}
+  .row button{flex:1;padding:12px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--text);font:inherit;cursor:pointer}
+  .row .primary{background:var(--on);color:#111;border-color:transparent;font-weight:600}
+  .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(20px);opacity:0;background:#1d1e23;
+    border:1px solid var(--line);padding:10px 16px;border-radius:14px;font-size:13px;transition:.3s;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><div class="eyebrow" id="greet">Good evening</div><h1>Home</h1></div>
+    <button class="gear" id="gear" aria-label="Settings">⚙︎</button>
+  </header>
+
+  <div class="master">
+    <button class="mbtn on" id="allOn"><b>All On</b><span>Every device</span></button>
+    <button class="mbtn" id="allOff"><b>All Off</b><span>Every device</span></button>
+  </div>
+
+  <div class="label">Devices</div>
+  <div class="grid" id="grid"></div>
+  <div class="note" id="note"></div>
+</div>
+
+<dialog id="dlg">
+  <h2>Connect Home Assistant</h2>
+  <p>Saved only on this device. Create a token in Home Assistant under your Profile &gt; Security &gt; Long-lived access tokens.</p>
+  <label>Home Assistant URL</label>
+  <input id="url" placeholder="http://homeassistant.local:8123">
+  <label>Access token</label>
+  <input id="token" type="password" placeholder="Paste token">
+  <div class="row"><button id="cancel">Cancel</button><button class="primary" id="save">Save</button></div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+// Match these entity IDs to yours in Home Assistant.
+const DEVICES = [
+  { id: "humidifier.levoit_humidifier", name: "Humidifier", sub: "Levoit",  icon: "💧", tone: "cool" },
+  { id: "climate.pelonis_heater",       name: "Tower Heater", sub: "Pelonis 30″", icon: "🔥" },
+  { id: "climate.hcalory_heater",       name: "Diesel Heater", sub: "Hcalory", icon: "♨︎" },
+  { id: "switch.govee_plug_1",          name: "Plug 1", sub: "Govee", icon: "⏻" },
+  { id: "switch.govee_plug_2",          name: "Plug 2", sub: "Govee", icon: "⏻" },
+];
+
+const $ = s => document.querySelector(s);
+const store = {
+  get url(){ return localStorage.ha_url || (location.protocol.startsWith("http") && location.port==="8123" ? location.origin : "") },
+  get token(){ return localStorage.ha_token || "" },
+};
+let states = {};
+const demo = () => !store.url || !store.token;
+
+function isOn(s){ return s && !["off","unavailable","unknown"].includes(s.state) }
+function describe(d, s){
+  if (!s) return demo() ? "Off" : "Not found";
+  if (s.state === "unavailable") return "Offline";
+  const a = s.attributes || {};
+  if (!isOn(s)) return "Off";
+  if (a.current_temperature != null) return `On · ${Math.round(a.current_temperature)}°`;
+  if (a.current_humidity != null) return `On · ${Math.round(a.current_humidity)}%`;
+  if (a.humidity != null) return `On · target ${a.humidity}%`;
+  return "On";
+}
+
+function render(){
+  $("#grid").innerHTML = DEVICES.map(d => {
+    const s = states[d.id];
+    const off = !demo() && (!s || s.state === "unavailable");
+    return `<div class="card ${d.tone||""} ${isOn(s)?"is-on":""} ${off?"off-line":""}" data-id="${d.id}">
+      <div class="icon">${d.icon}</div><div class="toggle"></div>
+      <div class="name">${d.name}</div><div class="state">${d.sub} · ${describe(d,s)}</div></div>`;
+  }).join("");
+  $("#note").innerHTML = demo() ? `<span class="demo">Preview mode · tap ⚙︎ to connect</span>` : "";
+}
+
+async function api(path, body){
+  const r = await fetch(store.url.replace(/\/$/,"") + "/api/" + path, {
+    method: body ? "POST" : "GET",
+    headers: { Authorization: "Bearer " + store.token, "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+
+async function refresh(){
+  if (demo()) return render();
+  try {
+    const all = await api("states");
+    states = Object.fromEntries(all.filter(s => DEVICES.some(d => d.id === s.entity_id)).map(s => [s.entity_id, s]));
+  } catch(e){ toast("Can't reach Home Assistant"); }
+  render();
+}
+
+async function set(ids, on){
+  if (demo()){
+    ids.forEach(id => states[id] = { state: on ? "on" : "off", attributes:{} });
+    return render();
+  }
+  ids.forEach(id => { if (states[id]) states[id] = { ...states[id], state: on ? "on" : "off" } });
+  render();
+  try { await api(`services/homeassistant/turn_${on?"on":"off"}`, { entity_id: ids }); }
+  catch(e){ toast("Command failed"); }
+  setTimeout(refresh, 1500);
+}
+
+function toast(t){ const el=$("#toast"); el.textContent=t; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),2200) }
+
+$("#grid").addEventListener("click", e => {
+  const c = e.target.closest(".card"); if (!c || c.classList.contains("off-line")) return;
+  set([c.dataset.id], !c.classList.contains("is-on"));
+});
+$("#allOn").onclick  = () => { set(DEVICES.map(d=>d.id), true);  toast("Turning everything on") };
+$("#allOff").onclick = () => { set(DEVICES.map(d=>d.id), false); toast("Turning everything off") };
+$("#gear").onclick = () => { $("#url").value = store.url; $("#token").value = store.token; $("#dlg").showModal() };
+$("#cancel").onclick = () => $("#dlg").close();
+$("#save").onclick = () => {
+  localStorage.ha_url = $("#url").value.trim(); localStorage.ha_token = $("#token").value.trim();
+  $("#dlg").close(); refresh();
+};
+
+const h = new Date().getHours();
+$("#greet").textContent = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+refresh(); setInterval(refresh, 10000);
+</script>
+</body>
+</html>

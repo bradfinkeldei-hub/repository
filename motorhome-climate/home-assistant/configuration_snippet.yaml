@@ -1,0 +1,7 @@
+# Add to /config/configuration.yaml, then restart Home Assistant.
+homeassistant:
+  packages: !include_dir_named packages
+
+http:
+  cors_allowed_origins:
+    - https://motorhome-home.bradfinkeldei.workers.dev

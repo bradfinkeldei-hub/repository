@@ -1,0 +1,34 @@
+# Optional: a matching Home Assistant dashboard.
+# Settings > Dashboards > Add dashboard > open it > ⋮ > Edit > Raw configuration editor > paste.
+title: Home
+views:
+  - title: Home
+    path: home
+    cards:
+      - type: grid
+        columns: 2
+        square: false
+        cards:
+          - type: button
+            name: All On
+            icon: mdi:power
+            tap_action: { action: perform-action, perform_action: script.all_on }
+          - type: button
+            name: All Off
+            icon: mdi:power-off
+            tap_action: { action: perform-action, perform_action: script.all_off }
+      - type: tile
+        entity: humidifier.levoit_humidifier
+        name: Humidifier
+      - type: tile
+        entity: climate.pelonis_heater
+        name: Tower Heater
+      - type: tile
+        entity: climate.hcalory_heater
+        name: Diesel Heater
+      - type: tile
+        entity: switch.govee_plug_1
+        name: Plug 1
+      - type: tile
+        entity: switch.govee_plug_2
+        name: Plug 2

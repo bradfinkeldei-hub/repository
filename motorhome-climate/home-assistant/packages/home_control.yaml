@@ -1,0 +1,33 @@
+# Home Control package
+# Copy to /config/packages/home_control.yaml and add to configuration.yaml:
+#   homeassistant:
+#     packages: !include_dir_named packages
+#
+# Replace the entity IDs below with yours (Settings > Devices & services > Entities).
+
+group:
+  home_devices:
+    name: Home Devices
+    entities:
+      - humidifier.levoit_humidifier   # Levoit (VeSync integration)
+      - climate.pelonis_heater         # Pelonis 30" (Tuya integration)
+      - climate.hcalory_heater         # Hcalory diesel heater (Hcalory BLE / ESPHome)
+      - switch.govee_plug_1            # Govee plug (govee2mqtt)
+      - switch.govee_plug_2
+
+script:
+  all_on:
+    alias: All On
+    icon: mdi:power
+    sequence:
+      - action: homeassistant.turn_on
+        target:
+          entity_id: group.home_devices
+
+  all_off:
+    alias: All Off
+    icon: mdi:power-off
+    sequence:
+      - action: homeassistant.turn_off
+        target:
+          entity_id: group.home_devices
