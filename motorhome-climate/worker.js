@@ -188,7 +188,7 @@ async function goveeCommand(env, device, action, value) {
 const VS_HOSTS = { US: "https://smartapi.vesync.com", EU: "https://smartapi.vesync.eu" };
 const VS_APP = "5.6.60", VS_APP_ID = "eldodkfj";
 const VS_BASE = { acceptLanguage: "en", appVersion: VS_APP, phoneBrand: "SM N9005", phoneOS: "Android", timeZone: "America/Chicago", userCountryCode: "US" };
-const VS_TERMINAL = "2" + crypto.randomUUID().replace(/-/g, "");
+let VS_TERMINAL = "";
 let vsSession = null, vsDev = null; // vsSession: { token, accountID, host }
 async function vsCall(host, path, body, s, raw) {
   const headers = { "content-type": "application/json; charset=UTF-8", "accept-language": "en", appVersion: VS_APP };
@@ -204,6 +204,7 @@ async function vsLogin(env) {
   if (vsSession) return vsSession;
   if (!env.VESYNC_EMAIL || !env.VESYNC_PASSWORD) throw new Error("Not set up yet");
   const email = env.VESYNC_EMAIL.trim();
+  if (!VS_TERMINAL) VS_TERMINAL = "2" + crypto.randomUUID().replace(/-/g, "");
   const password = hex(await crypto.subtle.digest("MD5", enc(env.VESYNC_PASSWORD)));
   const client = { clientInfo: VS_BASE.phoneBrand, clientType: "vesyncApp", clientVersion: `VeSync ${VS_APP}`, osInfo: "Android", terminalId: VS_TERMINAL, debugMode: false, token: "", accountID: "" };
   // Step 1: email + password -> authorize code
