@@ -297,6 +297,8 @@ header{display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-item
 .eyebrow,.label{color:#8b8d94;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
 h1{font-size:40px;font-weight:600;letter-spacing:-.02em;margin:4px 0 0}
 .chip{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;font-size:13px;color:#8b8d94;border:1px solid rgba(255,255,255,.08);border-radius:999px;padding:8px 14px}
+.right{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}
+.out{margin-left:10px;height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.08);background:transparent;color:#8b8d94;font:inherit;font-size:13px;cursor:pointer}
 .dot{width:8px;height:8px;border-radius:50%;background:#7cc4ff;margin-right:8px}.dot.off{background:#f5a35c}
 .top{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;grid-gap:14px;margin-bottom:30px}
 .stat,.mbtn,.card{border:1px solid rgba(255,255,255,.08);border-radius:24px;background:rgba(255,255,255,.045);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
@@ -337,7 +339,7 @@ input{width:100%;font:inherit;font-size:22px;letter-spacing:.3em;text-align:cent
 </style></head><body>
 <div class="wrap">
  <header><div><div class="eyebrow" id="greet">Welcome</div><h1>Motorhome</h1></div>
-  <div class="chip"><span class="dot" id="dot"></span><span id="sync">Connecting…</span></div></header>
+  <div class="right"><div class="chip"><span class="dot" id="dot"></span><span id="sync">Connecting…</span></div><button class="out" id="out">Log out</button></div></header>
  <div class="top">
   <div class="stat"><span class="label">Inside</span><b id="inTemp">—</b></div>
   <div class="stat"><span class="label">Humidity</span><b id="inHum" style="color:#7cc4ff">—</b></div>
@@ -347,7 +349,7 @@ input{width:100%;font:inherit;font-size:22px;letter-spacing:.3em;text-align:cent
  <div class="label">Devices</div>
  <div class="grid" id="grid"></div>
 </div>
-<div id="lock"><form id="pinForm"><div class="eyebrow">Motorhome</div><h2>Enter your PIN</h2>
+<div id="lock"><form id="pinForm"><div class="eyebrow">Motorhome</div><h2>Enter your PIN</h2><div id="pinErr" style="color:#f5a35c;font-size:14px;margin:-8px 0 14px;min-height:0"></div>
  <input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off"><button class="go">Unlock</button></form></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -362,8 +364,9 @@ var devs=[],last=null,busy=false;
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function api(path,body){
  return fetch(path,{method:body?'POST':'GET',headers:{'x-pin':pin,'content-type':'application/json'},body:body?JSON.stringify(body):undefined})
- .then(function(r){if(r.status===401){showLock();throw new Error('locked')}return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Error');return j})})}
-function showLock(){$('lock').style.display='flex';setTimeout(function(){$('pin').focus()},50)}
+ .then(function(r){if(r.status===401){showLock(pin?'Wrong PIN, try again':'');throw new Error('locked')}return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Error');return j})})}
+function logout(){pin='';devs=[];last=null;try{localStorage.removeItem('pin');localStorage.removeItem('last')}catch(e){}$('pin').value='';render();showLock('')}
+function showLock(msg){$('pinErr').textContent=msg||'';$('lock').style.display='flex';setTimeout(function(){$('pin').focus()},50)}
 $('pinForm').onsubmit=function(e){e.preventDefault();pin=$('pin').value;try{localStorage.setItem('pin',pin)}catch(x){}$('lock').style.display='none';refresh()};
 function toast(t){var el=$('toast');el.textContent=t;el.className='toast show';clearTimeout(toast.t);toast.t=setTimeout(function(){el.className='toast'},2200)}
 function ago(t){var m=Math.round((Date.now()-t)/60000);return m<1?'Synced just now':'Synced '+m+' min ago'}
@@ -394,6 +397,7 @@ $('grid').onclick=function(e){
  if(a==='power'){d.on=!d.on;render();send(d.id,'power',d.on)}
  else if(a==='up'||a==='down'){d.target=+d.target+(a==='up'?1:-1)*(d.step||1);render();clearTimeout(d.t);d.t=setTimeout(function(){send(d.id,'target',d.target)},700)}
  else if(a==='mode'){var v=b.getAttribute('data-v');d.modes.forEach(function(m){m.sel=m.v===v});render();send(d.id,'mode',v)}};
+$('out').onclick=logout;
 $('allOn').onclick=function(){send('all','power',true,'Turning everything on')};
 $('allOff').onclick=function(){send('all','power',false,'Turning everything off')};
 var hr=new Date().getHours();$('greet').textContent=hr<12?'Good morning':hr<18?'Good afternoon':'Good evening';
