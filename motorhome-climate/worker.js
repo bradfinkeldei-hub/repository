@@ -39,7 +39,7 @@ const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, header
 const enc = s => new TextEncoder().encode(s);
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
 const errMsg = e => String((e && e.message) || e);
-const card = (base, fn) => fn().then(r => ({ ...base, connected: true, ...r }), e => ({ ...base, connected: false, error: errMsg(e) }));
+const card = (base, fn) => fn().then(r => ({ ...base, connected: true, ...r }), e => { console.error(`[${base.id}] ${errMsg(e)}`); return { ...base, connected: false, error: errMsg(e) }; });
 
 async function allStatus(env) {
   const [diesel, pelonis, levoit, plugs] = await Promise.all([
@@ -185,23 +185,47 @@ async function goveeCommand(env, device, action, value) {
 }
 
 // ---------- VeSync (Levoit Dual 200S) ----------
-const VS_HOST = "https://smartapi.vesync.com";
-const VS_BASE = { acceptLanguage: "en", appVersion: "2.8.6", phoneBrand: "SM N9005", phoneOS: "Android", timeZone: "America/Chicago", userCountryCode: "US" };
-let vsSession = null, vsDev = null;
-async function vsPost(path, body, s) {
-  const headers = { "content-type": "application/json; charset=UTF-8", "accept-language": "en", appVersion: VS_BASE.appVersion };
-  if (s) Object.assign(headers, { tk: s.token, accountId: s.accountID });
-  const r = await fetch(VS_HOST + path, { method: "POST", headers, body: JSON.stringify({ ...VS_BASE, traceId: String(Date.now()), ...body }) });
+const VS_HOSTS = { US: "https://smartapi.vesync.com", EU: "https://smartapi.vesync.eu" };
+const VS_APP = "5.6.60", VS_APP_ID = "eldodkfj";
+const VS_BASE = { acceptLanguage: "en", appVersion: VS_APP, phoneBrand: "SM N9005", phoneOS: "Android", timeZone: "America/Chicago", userCountryCode: "US" };
+const VS_TERMINAL = "2" + crypto.randomUUID().replace(/-/g, "");
+let vsSession = null, vsDev = null; // vsSession: { token, accountID, host }
+async function vsCall(host, path, body, s, raw) {
+  const headers = { "content-type": "application/json; charset=UTF-8", "accept-language": "en", appVersion: VS_APP };
+  if (s) Object.assign(headers, { tk: s.token, accountId: s.accountID, tz: VS_BASE.timeZone });
+  const r = await fetch(host + path, { method: "POST", headers, body: JSON.stringify({ ...VS_BASE, traceId: String(Date.now()), ...body }) });
   const j = await r.json();
+  if (raw) return j;
   if (j.code !== 0) throw new Error(`VeSync: ${j.msg || j.code}`);
   return j.result;
 }
+const vsPost = (path, body, s) => vsCall(s ? s.host : VS_HOSTS.US, path, body, s);
 async function vsLogin(env) {
   if (vsSession) return vsSession;
   if (!env.VESYNC_EMAIL || !env.VESYNC_PASSWORD) throw new Error("Not set up yet");
-  const md5 = hex(await crypto.subtle.digest("MD5", enc(env.VESYNC_PASSWORD)));
-  const res = await vsPost("/cloud/v1/user/login", { method: "login", email: env.VESYNC_EMAIL, password: md5, devToken: "", userType: "1" });
-  return (vsSession = { token: res.token, accountID: res.accountID });
+  const email = env.VESYNC_EMAIL.trim();
+  const password = hex(await crypto.subtle.digest("MD5", enc(env.VESYNC_PASSWORD)));
+  const client = { clientInfo: VS_BASE.phoneBrand, clientType: "vesyncApp", clientVersion: `VeSync ${VS_APP}`, osInfo: "Android", terminalId: VS_TERMINAL, debugMode: false, token: "", accountID: "" };
+  // Step 1: email + password -> authorize code
+  const a = await vsCall(VS_HOSTS.US, "/globalPlatform/api/accountAuth/v1/authByPWDOrOTM", {
+    ...client, method: "authByPWDOrOTM", email, password, authProtocolType: "generic", appID: VS_APP_ID, sourceAppID: VS_APP_ID,
+  }, null, true);
+  if (a.code !== 0) throw new Error(`VeSync sign-in: ${a.msg || a.code}`);
+  // Step 2: authorize code -> token (follows a region change once, e.g. to the EU server)
+  let host = VS_HOSTS.US, extra = {}, country = "US";
+  for (let i = 0; i < 2; i++) {
+    const l = await vsCall(host, "/user/api/accountManage/v1/loginByAuthorizeCode4Vesync", {
+      ...client, method: "loginByAuthorizeCode4Vesync", authorizeCode: a.result.authorizeCode, emailSubscriptions: false, userCountryCode: country, ...extra,
+    }, null, true);
+    if (l.code === 0) return (vsSession = { token: l.result.token, accountID: l.result.accountID, host: VS_HOSTS[l.result.currentRegion] || host });
+    if (l.code === -11260022 && l.result) {
+      country = l.result.countryCode; host = VS_HOSTS[l.result.currentRegion] || host;
+      extra = { bizToken: l.result.bizToken, regionChange: "lastRegion" };
+      continue;
+    }
+    throw new Error(`VeSync login: ${l.msg || l.code}`);
+  }
+  throw new Error("VeSync login: region change failed");
 }
 async function vsHumidifier(env) {
   const s = await vsLogin(env);
@@ -223,7 +247,7 @@ async function vsBypass(env, method, data = {}) {
       }, s);
       return res.result || res;
     } catch (e) {
-      if (attempt > 0 || /Not set up/.test(errMsg(e))) throw e;
+      if (attempt > 0 || /Not set up|sign-in/.test(errMsg(e))) throw e;
       vsSession = null; vsDev = null; // token may have expired: log in again once
     }
   }
