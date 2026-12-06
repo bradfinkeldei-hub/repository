@@ -38,6 +38,7 @@ and `CACHE` in `sw.js`, then run `./release.sh` to build `ember-heater-vX.Y.zip`
 
 | Version | Changes |
 | --- | --- |
+| v1.82 | Away dial feels like the main dial: while your finger is on it, only the dial redraws (no full-screen redraw per degree, which made it jumpy on phones), and status updates wait until you let go. |
 | v1.81 | Outside temperature fixed on the away screen: the weather lookup also goes through your site (/weather) when an in-app browser blocks it, and the phone fetches it for the heater location as a backup. Away screen now also has the status line and explanation under the presets, today’s fuel use and the hours-left-at-each-level bars, matching the main app. |
 | v1.80 | Run for / Start in labels back on the same line as their buttons; removed the 20m and 1½h options (Custom still covers them); the time picker Set button is orange. |
 | v1.79 | Start at a clock time: At… in the Start in row opens a time picker (today, or tomorrow if the time has passed). Once set, the row shows "Starts 6:30 AM" (as does the status card). Also from away. Row labels now sit above their buttons so everything fits. |

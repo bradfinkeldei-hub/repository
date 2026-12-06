@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.81"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.82"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -2272,7 +2272,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   }
 
   /* ----- Away (your phone) ----- */
-  let awOffOpen = false; const awOut = { c: null, at: 0 };
+  let awOffOpen = false, awDragging = false; const awOut = { c: null, at: 0 };
   let awTimer = null, awState = null, awNow = 0, awPending = null, awArmed = 0, awTarget = null, awTargetTimer = null, awView = null, awLvl = null;
   function openAway() {
     if (!S.awayPin) return openPin("away");
@@ -2345,7 +2345,8 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     if (!awState) setConn("wait", "idle", "idle", "Establishing connection to home app…");
     try {
       const j = await rcall("GET", "state", null, S.awayPin);
-      awState = j.state; awNow = j.now; awCached = false; renderAway(); renderConn(); if (awStart) renderTrack();
+      awState = j.state; awNow = j.now; awCached = false;
+      if (!awDragging) { renderAway(); renderConn(); if (awStart) renderTrack(); } // updates wait until you let go of the dial
       if (j.state) store.set("awLast", { state: j.state });
     } catch (e) {
       setConn("bad", "idle", "idle", e.message === "offline" ? "Not connected · this phone has no internet." : "Not connected · " + remoteMsg(e));
@@ -2476,6 +2477,12 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     await awaySend("schedset", value, "Sent. " + say);
   });
 
+  function awPaintDial() {
+    const st = awState; if (!st) return;
+    const on = st.power === "running" || st.power === "starting", max = st.max || 10, view = awView || st.mode;
+    const lvlNow = awLvl ?? (st.mode === "manual" ? (on && st.level != null ? st.level : st.manualLevel) : on ? st.level : null) ?? 1;
+    paintDial("aw", { mode: view, temp: awTarget ?? show(st.targetC), level: lvlNow, max, roomC: st.roomC, outC: st.outC ?? awOut.c, on, setting: true });
+  }
   function renderAway() {
     const st = awState;
     if (!st) { $("awState").textContent = "Home device hasn't reported yet"; return; }
@@ -2705,7 +2712,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     const cur = awTarget ?? show(awState.targetC);
     const [lo, hi] = range();
     awTarget = Math.max(lo, Math.min(hi, cur + d));
-    renderAway();
+    if (awDragging) awPaintDial(); else renderAway(); // while your finger is on the dial, redraw only the dial (like the main screen)
     clearTimeout(awTargetTimer);
     const want = awTarget; // capture now, so a status update can't change what gets sent
     awTargetTimer = setTimeout(() => { awTargetTimer = null; awaySend("target", Math.round(fromShow(want) * 10) / 10, `Sent: heat to ${want}°.`); }, 1500);
@@ -2715,7 +2722,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   const setAwGear = (l) => {
     if (!awState) return;
     const max = awState.max || 10; l = Math.max(1, Math.min(max, Math.round(l)));
-    awView = "manual"; awLvl = l; renderAway();
+    awView = "manual"; awLvl = l; if (awDragging) awPaintDial(); else renderAway();
     clearTimeout(awGearTimer); awGearTimer = setTimeout(() => awaySend("level", awLvl, `Sent: gear ${awLvl}.`), 900);
   };
   const awMode = () => awView || (awState && awState.mode) || "thermo";
@@ -2725,7 +2732,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   (() => {
     const el = $("awDial"); let dg = null;
     const ang = (e) => { const r = el.getBoundingClientRect(); return (Math.atan2(((e.clientY - r.top) / r.height) * 300 - CY, ((e.clientX - r.left) / r.width) * 300 - CX) * 180) / Math.PI; };
-    el.addEventListener("pointerdown", (e) => { if (!awState) return; el.setPointerCapture(e.pointerId); dg = { x: e.clientX, y: e.clientY, a: ang(e), v: awMode() === "manual" ? awCurLvl() : awTarget ?? show(awState.targetC), live: false }; });
+    el.addEventListener("pointerdown", (e) => { if (!awState) return; el.setPointerCapture(e.pointerId); awDragging = true; dg = { x: e.clientX, y: e.clientY, a: ang(e), v: awMode() === "manual" ? awCurLvl() : awTarget ?? show(awState.targetC), live: false }; });
     el.addEventListener("pointermove", (e) => {
       if (!dg) return;
       if (!dg.live) { if (Math.hypot(e.clientX - dg.x, e.clientY - dg.y) < DEADZONE) return; dg.live = true; dg.a = ang(e); }
@@ -2739,7 +2746,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
         const r = el.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * 300 - CX, y = ((e.clientY - r.top) / r.height) * 300 - CY, dist = Math.hypot(x, y);
         if (dist > R - 22 && dist < R + 22) { const rel = ((Math.atan2(y, x) * 180) / Math.PI - A0 + 720) % 360; if (rel <= SWEEP) setAwGear(Math.floor((rel / SWEEP) * (awState.max || 10)) + 1); }
       }
-      dg = null;
+      dg = null; awDragging = false; renderAway();
     };
     el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
   })();
