@@ -1,0 +1,7 @@
+name = "motorhome-mcp"
+main = "worker.js"
+compatibility_date = "2025-09-01"
+
+services = [
+  { binding = "APP", service = "motorhome-climate" }
+]
