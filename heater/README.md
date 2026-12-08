@@ -38,6 +38,7 @@ and `CACHE` in `sw.js`, then run `./release.sh` to build `ember-heater-vX.Y.zip`
 
 | Version | Changes |
 | --- | --- |
+| v1.84 | Smoother on iPad and big screens: pinch-zoom is off (no more drifting off center), and the app scales up to fill the screen in portrait and landscape. Phones are unchanged. |
 | v1.83 | Gear Power now holds: Ember keeps the heater at the gear on the dial (checks every 20 s, corrects it, logs it), so the dial and Heating level always match. |
 | v1.82 | Away dial feels like the main dial: while your finger is on it, only the dial redraws (no full-screen redraw per degree, which made it jumpy on phones), and status updates wait until you let go. |
 | v1.81 | Outside temperature fixed on the away screen: the weather lookup also goes through your site (/weather) when an in-app browser blocks it, and the phone fetches it for the heater location as a backup. Away screen now also has the status line and explanation under the presets, today’s fuel use and the hours-left-at-each-level bars, matching the main app. |
