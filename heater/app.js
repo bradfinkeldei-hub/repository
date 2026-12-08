@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.84"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.85"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -948,11 +948,11 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     id("dMin").setAttribute("x", mx.toFixed(1)); id("dMin").setAttribute("y", my.toFixed(1));
     id("dMax").setAttribute("x", Mx.toFixed(1)); id("dMax").setAttribute("y", My.toFixed(1));
     if (manual) {
-      const n = m.max, lvl = Math.max(1, Math.min(n, m.level || 1)), g = id("gearSegs");
+      const n = m.max, zero = !m.on && !m.setting, lvl = zero ? 0 : Math.max(1, Math.min(n, m.level || 1)), g = id("gearSegs");
       if (g.childElementCount !== n) g.innerHTML = Array.from({ length: n }, (_, i) => { const [a1, a2] = segAngles(i, n); const [x1, y1] = pt(a1), [x2, y2] = pt(a2);
         return `<path d="M${x1.toFixed(2)} ${y1.toFixed(2)} A${R} ${R} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}"/>`; }).join("");
       [...g.children].forEach((p, i) => p.classList.toggle("on", i < lvl));
-      const [a1, a2] = segAngles(lvl - 1, n), [kx, ky] = pt((a1 + a2) / 2);
+      const [a1, a2] = segAngles(Math.max(0, lvl - 1), n), [kx, ky] = pt(lvl ? (a1 + a2) / 2 : A0);
       id("knob").setAttribute("cx", kx); id("knob").setAttribute("cy", ky);
       id("dLabel").textContent = "GEAR POWER";
       id("dTemp").innerHTML = `${lvl}<tspan dx="4"> / ${n}</tspan>`;
@@ -986,16 +986,16 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   const segAngles = (i, n) => { const g = 3.2; return [A0 + (i * SWEEP) / n + g / 2, A0 + ((i + 1) * SWEEP) / n - g / 2]; };
   function renderDial() {
     paintDial("", { mode: S.mode, temp: show(S.targetC), level: gearLevel(), max: gearMax(), roomC: ambientC(), outC: outFresh() ? out.c : null,
-      on: isOn(heater && heater.status), setting: !!drag || Date.now() < settleUntil });
+      on: isOn(heater && heater.status), setting: !!drag || Date.now() < settleUntil || Date.now() < gearPeek });
     renderOutside();
     markPresets();
   }
   // Gear Power: change the fixed gear (sent to the heater shortly after you stop changing it).
-  let gearTimer = null;
+  let gearTimer = null, gearPeek = 0;
   function setGear(l) {
     l = Math.max(1, Math.min(gearMax(), Math.round(l)));
     if (l === S.level && S.mode === "manual") return;
-    S.mode = "manual"; S.level = l; saveS(); renderDial(); renderStatusBar(heater && heater.status);
+    S.mode = "manual"; S.level = l; gearPeek = Date.now() + 2500; setTimeout(renderDial, 2600); saveS(); renderDial(); renderStatusBar(heater && heater.status);
     clearTimeout(gearTimer);
     gearTimer = setTimeout(() => { if (heater && heater.proto && isOn(heater.status)) heater.ensureMode("gear").then(() => heater.stepTo(S.level)); }, drag ? 900 : 500);
   }
@@ -2544,7 +2544,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     const ol = st.x && st.x.outLoc;
     if (st.outC == null && ol && Date.now() - awOut.at > 15 * 60000) { awOut.at = Date.now(); weatherAt(ol.lat, ol.lon).then((c) => { if (c != null) { awOut.c = c; renderAway(); } }); }
     const outC = st.outC ?? awOut.c;
-    paintDial("aw", { mode: view, temp: awTarget ?? show(st.targetC), level: lvlNow, max, roomC: st.roomC, outC, on, setting: awTarget != null && !!awTargetTimer });
+    paintDial("aw", { mode: view, temp: awTarget ?? show(st.targetC), level: lvlNow, max, roomC: st.roomC, outC, on, setting: (awTarget != null && !!awTargetTimer) || awLvl != null });
     $("awLine").textContent = (st.x && st.x.line) || ""; $("awTeach").textContent = (st.x && st.x.teach) || "";
     $("awPresets").hidden = view !== "thermo";
 
