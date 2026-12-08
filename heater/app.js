@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.82"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.83"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -656,6 +656,21 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   const thermoSkip = (why) => { if (why !== thermoWhy) { thermoWhy = why; if (why) log("· thermostat waiting: " + why); } };
   async function thermostat() {
     const s = heater && heater.status;
+    // Gear Power: keep the heater at the gear shown on the dial.
+    if (s && s.power === "running" && S.mode === "manual") {
+      thermoSkip("");
+      if (clean || heater.busy || heater.stopping() || drag || Date.now() < settleUntil) return;
+      const want = gearLevel();
+      const retry = gearLast && gearLast.want === want && s.level === gearLast.from;
+      if (Date.now() - lastGear < (retry ? 10000 : 20000) / FAST) return;
+      if (s.mode !== "gear") await heater.ensureMode("gear");
+      if (heater.status.level !== want) {
+        log(`· gear power: keeping level ${want} (was ${heater.status.level})${retry ? " (retry)" : ""}`);
+        gearLast = { want, from: heater.status.level };
+        lastGear = Date.now(); heater.stepTo(want);
+      } else gearLast = null;
+      return;
+    }
     if (!s || s.power !== "running" || S.mode !== "thermo") return thermoSkip("");
     if (clean) return thermoSkip("clean burn running");
     if (heater.busy) return thermoSkip("heater busy with another command");
@@ -683,7 +698,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   }
   // The level the thermostat wants now. Uses the same rounded numbers you see on
   // screen, so "72° room, 72° target" always means the hold level.
-  let thermoLast = null;
+  let thermoLast = null, gearLast = null, lastGear = 0;
   const appStart = Date.now();
   // Govee chosen but its first reading hasn't arrived yet (first ~3 min after opening):
   // wait for it rather than acting on the heater's own sensor, which reads the cold intake air.
