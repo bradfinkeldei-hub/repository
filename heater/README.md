@@ -38,6 +38,7 @@ and `CACHE` in `sw.js`, then run `./release.sh` to build `ember-heater-vX.Y.zip`
 
 | Version | Changes |
 | --- | --- |
+| v1.86 | Gear 0 when off, on the remote dial too: it rests at 0 / 10, − goes down to 0, and a gear you pick while off shows for a moment then returns to 0. Fixed the remote dial getting stuck on 1. |
 | v1.85 | Gear Power shows 0 when the heater is off. Tap −/+ while off to pick the starting gear; it shows for a moment, then goes back to 0 until you start. |
 | v1.84 | Smoother on iPad and big screens: pinch-zoom is off (no more drifting off center), and the app scales up to fill the screen in portrait and landscape. Phones are unchanged. |
 | v1.83 | Gear Power now holds: Ember keeps the heater at the gear on the dial (checks every 20 s, corrects it, logs it), so the dial and Heating level always match. |

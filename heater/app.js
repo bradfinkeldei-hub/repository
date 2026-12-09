@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.85"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.86"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -956,7 +956,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       id("knob").setAttribute("cx", kx); id("knob").setAttribute("cy", ky);
       id("dLabel").textContent = "GEAR POWER";
       id("dTemp").innerHTML = `${lvl}<tspan dx="4"> / ${n}</tspan>`;
-      id("dMin").textContent = "1"; id("dMax").textContent = String(n);
+      id("dMin").textContent = m.on ? "1" : "0"; id("dMax").textContent = String(n);
       dialEl.setAttribute("aria-valuenow", lvl);
     } else {
       const v = m.temp, a = A0 + SWEEP * frac(v);
@@ -993,8 +993,10 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   // Gear Power: change the fixed gear (sent to the heater shortly after you stop changing it).
   let gearTimer = null, gearPeek = 0;
   function setGear(l) {
+    // Off: 0 is the resting gear. Picking 0 just shows 0 (heater stays off).
+    if (Math.round(l) < 1 && !isOn(heater && heater.status)) { gearPeek = 0; S.mode = "manual"; saveS(); renderDial(); return; }
     l = Math.max(1, Math.min(gearMax(), Math.round(l)));
-    if (l === S.level && S.mode === "manual") return;
+    if (l === S.level && S.mode === "manual" && shownGear() === l) return;
     S.mode = "manual"; S.level = l; gearPeek = Date.now() + 2500; setTimeout(renderDial, 2600); saveS(); renderDial(); renderStatusBar(heater && heater.status);
     clearTimeout(gearTimer);
     gearTimer = setTimeout(() => { if (heater && heater.proto && isOn(heater.status)) heater.ensureMode("gear").then(() => heater.stepTo(S.level)); }, drag ? 900 : 500);
@@ -1525,7 +1527,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   };
   dial.addEventListener("pointerdown", (e) => {
     dial.setPointerCapture(e.pointerId);
-    drag = { x: e.clientX, y: e.clientY, a: angleAt(e), v: S.mode === "manual" ? gearLevel() : show(S.targetC), live: false, e };
+    drag = { x: e.clientX, y: e.clientY, a: angleAt(e), v: S.mode === "manual" ? shownGear() : show(S.targetC), live: false, e };
   });
   dial.addEventListener("pointermove", (e) => {
     if (!drag) return;
@@ -1537,8 +1539,8 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     let d = a - drag.a; if (d > 180) d -= 360; if (d < -180) d += 360;
     drag.a = a;
     if (S.mode === "manual") { // gears: one segment per segment's width of turning
-      drag.v = Math.max(1, Math.min(gearMax(), drag.v + ((gearMax() - 1) * d) / SWEEP));
-      if (Math.round(drag.v) !== gearLevel()) setGear(drag.v);
+      drag.v = Math.max(isOn(heater && heater.status) ? 1 : 0, Math.min(gearMax(), drag.v + ((gearMax() - 1) * d) / SWEEP));
+      if (Math.round(drag.v) !== shownGear()) setGear(drag.v);
       return;
     }
     const [lo, hi] = range();
@@ -1560,7 +1562,8 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   };
   dial.addEventListener("pointerup", endDrag);
   dial.addEventListener("pointercancel", endDrag);
-  const bump = (k) => (S.mode === "manual" ? setGear(gearLevel() + k) : setTarget(show(S.targetC) + k));
+  const shownGear = () => (!isOn(heater && heater.status) && Date.now() >= gearPeek ? 0 : gearLevel());
+  const bump = (k) => (S.mode === "manual" ? setGear(shownGear() + k) : setTarget(show(S.targetC) + k));
   dial.addEventListener("keydown", (e) => {
     if (e.key === "ArrowUp" || e.key === "ArrowRight") bump(1);
     if (e.key === "ArrowDown" || e.key === "ArrowLeft") bump(-1);
@@ -2544,7 +2547,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     const ol = st.x && st.x.outLoc;
     if (st.outC == null && ol && Date.now() - awOut.at > 15 * 60000) { awOut.at = Date.now(); weatherAt(ol.lat, ol.lon).then((c) => { if (c != null) { awOut.c = c; renderAway(); } }); }
     const outC = st.outC ?? awOut.c;
-    paintDial("aw", { mode: view, temp: awTarget ?? show(st.targetC), level: lvlNow, max, roomC: st.roomC, outC, on, setting: (awTarget != null && !!awTargetTimer) || awLvl != null });
+    paintDial("aw", { mode: view, temp: awTarget ?? show(st.targetC), level: lvlNow, max, roomC: st.roomC, outC, on, setting: (awTarget != null && !!awTargetTimer) || (awLvl != null && Date.now() - awLvlAt < 3000) });
     $("awLine").textContent = (st.x && st.x.line) || ""; $("awTeach").textContent = (st.x && st.x.teach) || "";
     $("awPresets").hidden = view !== "thermo";
 
@@ -2733,15 +2736,19 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     awTargetTimer = setTimeout(() => { awTargetTimer = null; awaySend("target", Math.round(fromShow(want) * 10) / 10, `Sent: heat to ${want}°.`); }, 1500);
   };
   // Gear from away: shown at once, sent once you stop changing it.
-  let awGearTimer = null;
+  let awGearTimer = null, awLvlAt = 0;
+  const awOn = () => !!awState && (awState.power === "running" || awState.power === "starting");
   const setAwGear = (l) => {
     if (!awState) return;
-    const max = awState.max || 10; l = Math.max(1, Math.min(max, Math.round(l)));
-    awView = "manual"; awLvl = l; if (awDragging) awPaintDial(); else renderAway();
+    const max = awState.max || 10, off = !awOn();
+    if (off && Math.round(l) < 1) { clearTimeout(awGearTimer); awView = "manual"; awLvl = null; awLvlAt = 0; if (awDragging) awPaintDial(); else renderAway(); return; }
+    l = Math.max(1, Math.min(max, Math.round(l)));
+    awView = "manual"; awLvl = l; awLvlAt = Date.now(); if (awDragging) awPaintDial(); else renderAway();
+    if (off) setTimeout(() => { if (!awDragging) renderAway(); }, 3100);
     clearTimeout(awGearTimer); awGearTimer = setTimeout(() => awaySend("level", awLvl, `Sent: gear ${awLvl}.`), 900);
   };
   const awMode = () => awView || (awState && awState.mode) || "thermo";
-  const awCurLvl = () => awLvl ?? (awState && (awState.mode === "manual" ? awState.manualLevel : awState.level)) ?? 5;
+  const awCurLvl = () => (!awOn() && Date.now() - awLvlAt > 3000 ? 0 : awLvl ?? (awState && (awState.mode === "manual" ? awState.manualLevel : awState.level)) ?? 5);
   $("awMinus").onclick = () => (awMode() === "manual" ? setAwGear(awCurLvl() - 1) : bumpAway(-1));
   $("awPlus").onclick = () => (awMode() === "manual" ? setAwGear(awCurLvl() + 1) : bumpAway(1));
   (() => {
@@ -2752,7 +2759,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       if (!dg) return;
       if (!dg.live) { if (Math.hypot(e.clientX - dg.x, e.clientY - dg.y) < DEADZONE) return; dg.live = true; dg.a = ang(e); }
       const a = ang(e); let d = a - dg.a; if (d > 180) d -= 360; if (d < -180) d += 360; dg.a = a;
-      if (awMode() === "manual") { const max = awState.max || 10; dg.v = Math.max(1, Math.min(max, dg.v + ((max - 1) * d) / SWEEP)); if (Math.round(dg.v) !== awCurLvl()) setAwGear(dg.v); return; }
+      if (awMode() === "manual") { const max = awState.max || 10; dg.v = Math.max(awOn() ? 1 : 0, Math.min(max, dg.v + ((max - 1) * d) / SWEEP)); if (Math.round(dg.v) !== awCurLvl()) setAwGear(dg.v); return; }
       const [lo, hi] = range(); dg.v = Math.max(lo, Math.min(hi, dg.v + ((hi - lo) * d / SWEEP) * DIAL_SPEED));
       const cur = awTarget ?? show(awState.targetC); if (Math.round(dg.v) !== cur) bumpAway(Math.round(dg.v) - cur);
     });
