@@ -624,8 +624,10 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 .d-disc { fill: url(#discGrad); stroke: #2c2f35; stroke-width: 1.2; }
 .dial .d-label { font-size: 10.5px; letter-spacing: .24em; font-weight: 600; fill: #ffb45a; }
 .dial[data-mode="manual"] .d-label { fill: #ff8a5a; }
-.dial .d-room { fill: #d6d3cd; font-size: 11px; }
-.dial .d-out { fill: #a3a19c; font-size: 10px; }
+.dial .d-room, .dial .d-out { font: 600 21px Inter, -apple-system, sans-serif; text-anchor: middle; fill: #f6f3ec; letter-spacing: -0.3px; }
+.dial .d-out { fill: #9fc7ff; }
+.dial .d-tl { font: 600 7px Inter, -apple-system, sans-serif; letter-spacing: 1.5px; text-anchor: middle; fill: #a8a59f; }
+.dial .d-tdiv { stroke: #4a4846; stroke-width: 1; }
 .dial .d-temp tspan { fill: #a3a19c; font-size: 16px; }
 .d-end { fill: var(--muted); font-size: 11px; text-anchor: middle; }
 .knob { stroke: #ffa13a; stroke-width: 3; }

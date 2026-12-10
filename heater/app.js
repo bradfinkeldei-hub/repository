@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.86"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.87"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -971,13 +971,20 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       const [lo, hi] = range(); id("dMin").textContent = lo + "°"; id("dMax").textContent = hi + "°";
       dialEl.setAttribute("aria-valuenow", v);
     }
-    if (m.roomC == null) { id("dRoom").textContent = "Room —"; id("roomDot").style.display = "none"; }
+    layTemps(pre, m.roomC == null ? "—" : show(m.roomC) + "°", m.outC != null ? show(m.outC) + "°" : "");
+    if (m.roomC == null) id("roomDot").style.display = "none";
     else {
-      id("dRoom").textContent = "Room " + show(m.roomC) + "°";
       const [rx, ry] = pt(A0 + SWEEP * frac(show(m.roomC)));
       id("roomDot").style.display = manual ? "none" : ""; id("roomDot").setAttribute("cx", rx); id("roomDot").setAttribute("cy", ry);
     }
-    id("dOut").textContent = m.outC != null ? "Outside " + show(m.outC) + "°" : "";
+  }
+  // Room and Outside: two big numbers side by side under the heater picture
+  // (Room alone, centred, when there's no outside reading).
+  function layTemps(pre, room, outT) {
+    const id = (k) => $(pre ? pre + k[0].toUpperCase() + k.slice(1) : k), both = !!outT;
+    const rx = both ? 124 : 150;
+    id("dRoom").textContent = room; id("dRoom").setAttribute("x", rx); id("dRoomL").setAttribute("x", rx);
+    id("dOut").textContent = outT; id("dOut").style.display = id("dOutL").style.display = id("dTDiv").style.display = both ? "" : "none";
   }
   // One dial, two modes: Thermostat = smooth amber ring (set a temperature);
   // Gear Power = 10 red-orange segments (pick a fixed gear).
@@ -2812,7 +2819,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   function renderOutside() {
     const el = $("dOut"); if (!el) return;
     const city = S.outside && S.outside.city ? " · " + S.outside.city.slice(0, 18) : "";
-    el.textContent = outFresh() ? "Outside " + show(out.c) + "°" : "";
+    const r = ambientC(); layTemps("", r == null ? "—" : show(r) + "°", outFresh() ? show(out.c) + "°" : "");
   }
   // Outside temperature: straight from the weather service, or through this site's /weather relay
   // (some in-app browsers block the direct call). Also used by the away screen as a backup.
