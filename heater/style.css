@@ -688,3 +688,4 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 .dial[data-on="0"] .arc { filter: saturate(.18) brightness(1.05); opacity: .8; }
 .dial[data-on="0"] .knob { stroke: #b9b4ab; }
 .dial[data-on="0"] #gearSegs path.on, .dial[data-on="0"] .gear-segs path.on { filter: saturate(.18) brightness(1.05); opacity: .8; }
+.dial[data-on="0"] .d-label { fill: #8f8a82; transition: fill .4s ease; }
