@@ -684,8 +684,9 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 .startat .at-cancel { border: 1px solid var(--line); background: var(--surface); color: var(--text); }
 
 /* Heater off: the ring goes quiet (muted, no colour) so it reads as "off" at a glance. */
-.dial .arc, .dial .knob, .dial .gear-segs path.on, .dial #gearSegs path.on { transition: filter .4s ease, opacity .4s ease; }
-.dial[data-on="0"] .arc { filter: saturate(.18) brightness(1.05); opacity: .8; }
+
+.dial[data-on="0"] .arc, #awDial[data-on="0"] .arc { stroke: #c8bcad; }
+.dial[data-on="0"] .arc-glow { opacity: 0 !important; }
 .dial[data-on="0"] .knob { stroke: #b9b4ab; }
-.dial[data-on="0"] #gearSegs path.on, .dial[data-on="0"] .gear-segs path.on { filter: saturate(.18) brightness(1.05); opacity: .8; }
+.dial[data-on="0"] #gearSegs path.on, .dial[data-on="0"] .gear-segs path.on { stroke: #c2b2a3; }
 .dial[data-on="0"] .d-label { fill: #8f8a82; transition: fill .4s ease; }
