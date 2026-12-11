@@ -38,6 +38,7 @@ and `CACHE` in `sw.js`, then run `./release.sh` to build `ember-heater-vX.Y.zip`
 
 | Version | Changes |
 | --- | --- |
+| v1.88 | When the heater is off, the dial goes quiet: the ring, knob and THERMOSTAT / GEAR POWER label turn a muted grey (main and remote apps), and come back to full colour when it heats. |
 | v1.87 | Room and Outside are big, easy-to-read numbers side by side in the dial (Room in white, Outside in blue, small labels underneath), on the main and remote apps. |
 | v1.86 | Gear 0 when off, on the remote dial too: it rests at 0 / 10, − goes down to 0, and a gear you pick while off shows for a moment then returns to 0. Fixed the remote dial getting stuck on 1. |
 | v1.85 | Gear Power shows 0 when the heater is off. Tap −/+ while off to pick the starting gear; it shows for a moment, then goes back to 0 until you start. |
