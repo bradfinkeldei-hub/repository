@@ -682,3 +682,9 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 .startat .at-set, .startat .at-cancel { border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .startat .at-set { border: 1px solid rgba(255,138,42,.6); background: linear-gradient(90deg, #ff7a1a, #ffa33a); color: #1a0d03; }
 .startat .at-cancel { border: 1px solid var(--line); background: var(--surface); color: var(--text); }
+
+/* Heater off: the ring goes quiet (muted, no colour) so it reads as "off" at a glance. */
+.dial .arc, .dial .knob, .dial .gear-segs path.on, .dial #gearSegs path.on { transition: filter .4s ease, opacity .4s ease; }
+.dial[data-on="0"] .arc { filter: saturate(.18) brightness(1.05); opacity: .8; }
+.dial[data-on="0"] .knob { stroke: #b9b4ab; }
+.dial[data-on="0"] #gearSegs path.on, .dial[data-on="0"] .gear-segs path.on { filter: saturate(.18) brightness(1.05); opacity: .8; }

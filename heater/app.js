@@ -942,6 +942,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     const id = (k) => $(pre ? pre + k[0].toUpperCase() + k.slice(1) : k);
     const dialEl = id("dial"), manual = m.mode === "manual";
     dialEl.dataset.mode = manual ? "manual" : "thermo";
+    dialEl.dataset.on = m.on ? "1" : "0"; // off: ring is dimmed
     dialEl.setAttribute("aria-label", manual ? "Gear power" : "Target temperature");
     const endAt = (deg) => { const r = R + 22, d = (deg * Math.PI) / 180; return [CX + r * Math.cos(d), CY + r * Math.sin(d) + 4]; };
     const [mx, my] = endAt(A0 + 4), [Mx, My] = endAt(A0 + SWEEP - 4);
