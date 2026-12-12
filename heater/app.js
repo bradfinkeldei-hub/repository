@@ -947,7 +947,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     { const tk = id("dTicks"), n = m.max || 10, lv = m.on && m.heatLevel != null ? m.heatLevel : 0;
       if (tk) {
         if (tk.childElementCount !== n) tk.innerHTML = Array.from({ length: n }, (_, i) => { const a = ((A0 + (i + 0.5) * SWEEP / n) * Math.PI) / 180;
-          return `<line x1="${(CX + 91 * Math.cos(a)).toFixed(1)}" y1="${(CY + 91 * Math.sin(a)).toFixed(1)}" x2="${(CX + 98 * Math.cos(a)).toFixed(1)}" y2="${(CY + 98 * Math.sin(a)).toFixed(1)}"/>`; }).join("");
+          return `<line x1="${(CX + 105 * Math.cos(a)).toFixed(1)}" y1="${(CY + 105 * Math.sin(a)).toFixed(1)}" x2="${(CX + 119 * Math.cos(a)).toFixed(1)}" y2="${(CY + 119 * Math.sin(a)).toFixed(1)}"/>`; }).join("");
         [...tk.children].forEach((l, i) => l.classList.toggle("on", i < lv));
       } }
     dialEl.setAttribute("aria-label", manual ? "Gear power" : "Target temperature");
