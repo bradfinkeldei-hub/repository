@@ -943,6 +943,13 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     const dialEl = id("dial"), manual = m.mode === "manual";
     dialEl.dataset.mode = manual ? "manual" : "thermo";
     dialEl.dataset.on = m.on ? "1" : "0"; // off: ring is dimmed
+    // Thermostat mode: small marks just inside the ring show the gear it's running at.
+    { const tk = id("dTicks"), n = m.max || 10, lv = m.on && m.heatLevel != null ? m.heatLevel : 0;
+      if (tk) {
+        if (tk.childElementCount !== n) tk.innerHTML = Array.from({ length: n }, (_, i) => { const a = ((A0 + (i + 0.5) * SWEEP / n) * Math.PI) / 180;
+          return `<line x1="${(CX + 91 * Math.cos(a)).toFixed(1)}" y1="${(CY + 91 * Math.sin(a)).toFixed(1)}" x2="${(CX + 98 * Math.cos(a)).toFixed(1)}" y2="${(CY + 98 * Math.sin(a)).toFixed(1)}"/>`; }).join("");
+        [...tk.children].forEach((l, i) => l.classList.toggle("on", i < lv));
+      } }
     dialEl.setAttribute("aria-label", manual ? "Gear power" : "Target temperature");
     const endAt = (deg) => { const r = R + 22, d = (deg * Math.PI) / 180; return [CX + r * Math.cos(d), CY + r * Math.sin(d) + 4]; };
     const [mx, my] = endAt(A0 + 4), [Mx, My] = endAt(A0 + SWEEP - 4);
@@ -994,7 +1001,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   const segAngles = (i, n) => { const g = 3.2; return [A0 + (i * SWEEP) / n + g / 2, A0 + ((i + 1) * SWEEP) / n - g / 2]; };
   function renderDial() {
     paintDial("", { mode: S.mode, temp: show(S.targetC), level: gearLevel(), max: gearMax(), roomC: ambientC(), outC: outFresh() ? out.c : null,
-      on: isOn(heater && heater.status), setting: !!drag || Date.now() < settleUntil || Date.now() < gearPeek });
+      on: isOn(heater && heater.status), heatLevel: heater && heater.status && heater.status.power === "running" ? heater.status.level : null, setting: !!drag || Date.now() < settleUntil || Date.now() < gearPeek });
     renderOutside();
     markPresets();
   }
@@ -1449,7 +1456,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     const tankL = S.tankGal * GAL;
     const left = Math.max(0, tankL - stats.sinceFillL);
     const hrs = left / fuelRate(s && s.level);
-    renderFuelGauge(left / GAL);
+    renderFuelGauge(left / GAL, s && s.power === "running" && s.level != null ? hrs : null);
     $("fuelLeft").textContent = `≈ ${(left / GAL).toFixed(1)} gal · ${hrs.toFixed(0)} h left`;
     $("fuelText").textContent = `Today ${(today.sec / 3600).toFixed(1)} h · ${(today.L / GAL).toFixed(2)} gal`;
 
@@ -1817,9 +1824,9 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   $("btnBurn").onclick = () => beginClean("burn");
   // Fuel: a classic E–F gauge. Tap it to enter a custom amount; the hours at
   // each level are worked out from whatever amount you set.
-  function renderFuelGauge(gal) { drawGauge("", "fuelGauge", gal, S.tankGal); fuelMini("", gal, S.tankGal); }
+  function renderFuelGauge(gal, hrs) { drawGauge("", "fuelGauge", gal, S.tankGal); fuelMini("", gal, S.tankGal, hrs); }
   // Tiny fuel gauge under the dial: a short bar plus "1.1 gal" (red when under 20%).
-  function fuelMini(pre, gal, tank) {
+  function fuelMini(pre, gal, tank, hrs) {
     const id = (k) => $(pre ? pre + k[0].toUpperCase() + k.slice(1) : k), g = id("dFuel");
     if (!g) return;
     if (gal == null || !isFinite(gal)) { g.setAttribute("visibility", "hidden"); return; }
@@ -1830,6 +1837,8 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     id("dFuelBar").setAttribute("d", k > 0.01 ? `M253 40 A17 17 0 0 1 ${X(17)} ${Y(17)}` : "");
     id("dFuelNeedle").setAttribute("x2", X(13)); id("dFuelNeedle").setAttribute("y2", Y(13));
     id("dFuelTxt").textContent = gal.toFixed(1) + " gal";
+    // Hours left at the level it's running at now (blank while off).
+    id("dFuelHrs").textContent = hrs != null && isFinite(hrs) ? "≈ " + (hrs < 10 ? hrs.toFixed(1) : Math.round(hrs)) + " h" : "";
   }
   // The E–F gauge, shared by the main screen ("fg…") and the away screen ("awfg…").
   function drawGauge(pre, boxId, gal, tank) {
@@ -2520,7 +2529,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     const st = awState; if (!st) return;
     const on = st.power === "running" || st.power === "starting", max = st.max || 10, view = awView || st.mode;
     const lvlNow = awLvl ?? (st.mode === "manual" ? (on && st.level != null ? st.level : st.manualLevel) : on ? st.level : null) ?? 1;
-    paintDial("aw", { mode: view, temp: awTarget ?? show(st.targetC), level: lvlNow, max, roomC: st.roomC, outC: st.outC ?? awOut.c, on, setting: true });
+    paintDial("aw", { mode: view, temp: awTarget ?? show(st.targetC), level: lvlNow, max, roomC: st.roomC, outC: st.outC ?? awOut.c, on, heatLevel: st.power === "running" ? st.level : null, setting: true });
   }
   function renderAway() {
     const st = awState;
@@ -2568,7 +2577,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     const ol = st.x && st.x.outLoc;
     if (st.outC == null && ol && Date.now() - awOut.at > 15 * 60000) { awOut.at = Date.now(); weatherAt(ol.lat, ol.lon).then((c) => { if (c != null) { awOut.c = c; renderAway(); } }); }
     const outC = st.outC ?? awOut.c;
-    paintDial("aw", { mode: view, temp: awTarget ?? show(st.targetC), level: lvlNow, max, roomC: st.roomC, outC, on, setting: (awTarget != null && !!awTargetTimer) || (awLvl != null && Date.now() - awLvlAt < 3000) });
+    paintDial("aw", { mode: view, temp: awTarget ?? show(st.targetC), level: lvlNow, max, roomC: st.roomC, outC, on, heatLevel: st.power === "running" ? st.level : null, setting: (awTarget != null && !!awTargetTimer) || (awLvl != null && Date.now() - awLvlAt < 3000) });
     $("awLine").textContent = (st.x && st.x.line) || ""; $("awTeach").textContent = (st.x && st.x.teach) || "";
     $("awPresets").hidden = view !== "thermo";
 
@@ -2597,7 +2606,8 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     $("awFuelCard").hidden = st.leftL == null;
     if (st.leftL != null) {
       const gal = st.leftL / GAL, x = st.x || {}, tank = x.tankGal || null;
-      drawGauge("aw", "awGauge", gal, tank); fuelMini("aw", gal, tank);
+      const hNow = x.hoursLeft && x.hoursLeft.now != null && st.power === "running" ? x.hoursLeft.now : null;
+      drawGauge("aw", "awGauge", gal, tank); fuelMini("aw", gal, tank, hNow);
       $("awFuelLeft").textContent = tank ? Math.round(gal / tank * 100) + "% left" : gal.toFixed(1) + " gal";
       const h = x.hoursLeft;
       $("awFuelHours").textContent = !h ? "" : (h.now != null && st.power === "running" ? `≈ ${hrsText(h.now)} left at level ${st.level}` : `≈ ${hrsText(h.low)} at level ${x.minLevel || 2} · ${hrsText(h.max)} at level 10`);

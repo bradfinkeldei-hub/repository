@@ -92,7 +92,7 @@
         <path id="track" class="track" d=""/>
         <path id="arcGlow" class="arc-glow" d="" filter="url(#glow)"/>
         <path id="arc" class="arc" d=""/>
-        <g id="gearSegs"></g>
+        <g id="gearSegs"></g><g id="dTicks" class="d-ticks"></g>
         <text class="d-end" id="dMin" x="0" y="0"></text><text class="d-end" id="dMax" x="0" y="0"></text>
         <circle class="d-disc" cx="150" cy="150" r="86"/>
         <g id="dialArt" class="dial-art" data-box="90 130 120 52" data-st="off" aria-hidden="true"></g>
@@ -105,7 +105,7 @@
         <line x1="150" x2="150" y1="191" y2="221" class="d-tdiv" id="dTDiv"/>
         <text x="176" y="207" class="d-out" id="dOut"></text>
         <text x="176" y="220" class="d-tl" id="dOutL">OUTSIDE</text>
-        <g class="d-fuel" id="dFuel" visibility="hidden"><path class="df-track" d="M253 40 A17 17 0 0 1 287 40"/><path class="df-bar" id="dFuelBar" d=""/><line class="df-needle" id="dFuelNeedle" x1="270" y1="40" x2="270" y2="27"/><circle class="df-hub" cx="270" cy="40" r="2.2"/><text class="df-ef" x="250" y="50">E</text><text class="df-ef" x="290" y="50">F</text><text class="df-txt" id="dFuelTxt" x="270" y="62"></text></g>
+        <g class="d-fuel" id="dFuel" visibility="hidden"><path class="df-track" d="M253 40 A17 17 0 0 1 287 40"/><path class="df-bar" id="dFuelBar" d=""/><line class="df-needle" id="dFuelNeedle" x1="270" y1="40" x2="270" y2="27"/><circle class="df-hub" cx="270" cy="40" r="2.2"/><text class="df-ef" x="250" y="50">E</text><text class="df-ef" x="290" y="50">F</text><text class="df-txt" id="dFuelTxt" x="270" y="62"></text><text class="df-hrs" id="dFuelHrs" x="270" y="72"></text></g>
       </svg>
       <button class="step" id="plus" aria-label="Warmer">+</button>
       <div class="dmodes" role="tablist" aria-label="Control mode">
@@ -263,7 +263,7 @@
       <path id="awTrack" class="track" d=""/>
       <path id="awArcGlow" class="arc-glow" d="" filter="url(#awGlowF)"/>
       <path id="awArc" class="arc" d=""/>
-      <g id="awGearSegs" class="gear-segs"></g>
+      <g id="awGearSegs" class="gear-segs"></g><g id="awDTicks" class="d-ticks"></g>
       <text class="d-end" id="awDMin" x="0" y="0"></text><text class="d-end" id="awDMax" x="0" y="0"></text>
       <circle class="d-disc" cx="150" cy="150" r="86"/>
       <g id="awDialArt" class="dial-art" data-box="90 130 120 52" data-st="off" aria-hidden="true"></g>
@@ -276,7 +276,7 @@
       <line x1="150" x2="150" y1="191" y2="221" class="d-tdiv" id="awDTDiv"/>
       <text x="176" y="207" class="d-out" id="awDOut"></text>
       <text x="176" y="220" class="d-tl" id="awDOutL">OUTSIDE</text>
-      <g class="d-fuel" id="awDFuel" visibility="hidden"><path class="df-track" d="M253 40 A17 17 0 0 1 287 40"/><path class="df-bar" id="awDFuelBar" d=""/><line class="df-needle" id="awDFuelNeedle" x1="270" y1="40" x2="270" y2="27"/><circle class="df-hub" cx="270" cy="40" r="2.2"/><text class="df-ef" x="250" y="50">E</text><text class="df-ef" x="290" y="50">F</text><text class="df-txt" id="awDFuelTxt" x="270" y="62"></text></g>
+      <g class="d-fuel" id="awDFuel" visibility="hidden"><path class="df-track" d="M253 40 A17 17 0 0 1 287 40"/><path class="df-bar" id="awDFuelBar" d=""/><line class="df-needle" id="awDFuelNeedle" x1="270" y1="40" x2="270" y2="27"/><circle class="df-hub" cx="270" cy="40" r="2.2"/><text class="df-ef" x="250" y="50">E</text><text class="df-ef" x="290" y="50">F</text><text class="df-txt" id="awDFuelTxt" x="270" y="62"></text><text class="df-hrs" id="awDFuelHrs" x="270" y="72"></text></g>
     </svg>
     <button class="step" id="awPlus" aria-label="Higher">+</button>
     <div class="dmodes" role="tablist" aria-label="Control mode">
