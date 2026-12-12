@@ -1825,7 +1825,10 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     if (gal == null || !isFinite(gal)) { g.setAttribute("visibility", "hidden"); return; }
     const f = tank ? Math.max(0, Math.min(1, gal / tank)) : null;
     g.setAttribute("visibility", "visible"); g.classList.toggle("low", f != null && f < 0.2);
-    id("dFuelBar").setAttribute("width", f == null ? 0 : Math.max(f > 0 ? 3 : 0, 44 * f).toFixed(1));
+    // Small E–F dial: arc fills left to right, needle points at the level.
+    const k = f == null ? 0 : f, ang = Math.PI * (1 + k), X = (r) => (270 + r * Math.cos(ang)).toFixed(1), Y = (r) => (40 + r * Math.sin(ang)).toFixed(1);
+    id("dFuelBar").setAttribute("d", k > 0.01 ? `M253 40 A17 17 0 0 1 ${X(17)} ${Y(17)}` : "");
+    id("dFuelNeedle").setAttribute("x2", X(13)); id("dFuelNeedle").setAttribute("y2", Y(13));
     id("dFuelTxt").textContent = gal.toFixed(1) + " gal";
   }
   // The E–F gauge, shared by the main screen ("fg…") and the away screen ("awfg…").
