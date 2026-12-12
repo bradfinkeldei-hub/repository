@@ -38,6 +38,7 @@ and `CACHE` in `sw.js`, then run `./release.sh` to build `ember-heater-vX.Y.zip`
 
 | Version | Changes |
 | --- | --- |
+| v1.91 | Removed the status rectangle on the main and remote apps: the dial already shows on/off, gear, fuel and hours. Run-for and Start-in countdowns still show as a slim pill when set; faults keep their own card. |
 | v1.90 | New dial details: a small E–F fuel dial top-right with gallons and hours left (big, easy to read); white gear marks on the ring that turn red up to the running gear, with a small numbered gear badge (Thermostat and Gear Power); more space under the remote mode buttons. |
 | v1.89 | Muted dial now works on iPhone and iPad (Safari ignored the colour filter used in v1.88; it now uses a plain muted colour). Files carry a version tag so phones always load the newest look. |
 | v1.88 | When the heater is off, the dial goes quiet: the ring, knob and THERMOSTAT / GEAR POWER label turn a muted grey (main and remote apps), and come back to full colour when it heats. |
