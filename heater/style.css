@@ -702,6 +702,9 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 .d-fuel .df-hrs { font: 600 8px Inter, -apple-system, sans-serif; fill: var(--muted); text-anchor: middle; opacity: .85; }
 /* Gear marks inside the thermostat ring (thermostat mode only) */
 .d-ticks line { stroke: rgba(255,255,255,.55); stroke-width: 2.5; stroke-linecap: round; }
-.d-ticks line.on { stroke: #2b2622; stroke-width: 3; }
+.d-ticks line.on { stroke: #d92b22; stroke-width: 3; }
+.d-gbadge path { fill: #d92b22; }
+.d-gbadge circle { fill: #fff; }
+.d-gbadge text { font: 700 7px Inter, -apple-system, sans-serif; fill: #d92b22; text-anchor: middle; }
 .dial[data-on="0"] .d-ticks line { stroke: rgba(255,255,255,.6); }
 .dial[data-mode="manual"] .d-ticks { display: none; }

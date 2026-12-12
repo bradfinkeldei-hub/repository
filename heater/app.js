@@ -949,6 +949,14 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
         if (tk.childElementCount !== n) tk.innerHTML = Array.from({ length: n }, (_, i) => { const a = ((A0 + (i + 0.5) * SWEEP / n) * Math.PI) / 180;
           return `<line x1="${(CX + 105 * Math.cos(a)).toFixed(1)}" y1="${(CY + 105 * Math.sin(a)).toFixed(1)}" x2="${(CX + 119 * Math.cos(a)).toFixed(1)}" y2="${(CY + 119 * Math.sin(a)).toFixed(1)}"/>`; }).join("");
         [...tk.children].forEach((l, i) => l.classList.toggle("on", i < lv));
+      }
+      // A small gear with the number, just inside the ring at the running gear.
+      const gb = id("dGearBadge");
+      if (gb) {
+        if (lv > 0 && !manual) { const a = ((A0 + (lv - 0.5) * SWEEP / n) * Math.PI) / 180;
+          gb.setAttribute("transform", `translate(${(CX + 92 * Math.cos(a)).toFixed(1)} ${(CY + 92 * Math.sin(a)).toFixed(1)}) scale(1.45)`);
+          id("dGearNum").textContent = lv; gb.setAttribute("visibility", "visible");
+        } else gb.setAttribute("visibility", "hidden");
       } }
     dialEl.setAttribute("aria-label", manual ? "Gear power" : "Target temperature");
     const endAt = (deg) => { const r = R + 22, d = (deg * Math.PI) / 180; return [CX + r * Math.cos(d), CY + r * Math.sin(d) + 4]; };
