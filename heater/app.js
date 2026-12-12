@@ -954,7 +954,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       const gb = id("dGearBadge");
       if (gb) {
         if (lv > 0 && !manual) { const a = ((A0 + (lv - 0.5) * SWEEP / n) * Math.PI) / 180;
-          gb.setAttribute("transform", `translate(${(CX + 92 * Math.cos(a)).toFixed(1)} ${(CY + 92 * Math.sin(a)).toFixed(1)}) scale(1.45)`);
+          gb.setAttribute("transform", `translate(${(CX + 135 * Math.cos(a)).toFixed(1)} ${(CY + 135 * Math.sin(a)).toFixed(1)}) rotate(${(lv * 9) % 36})`); id("dGearNum").setAttribute("transform", `rotate(${-(lv * 9) % 36})`);
           id("dGearNum").textContent = lv; gb.setAttribute("visibility", "visible");
         } else gb.setAttribute("visibility", "hidden");
       } }

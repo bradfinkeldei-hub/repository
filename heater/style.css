@@ -381,7 +381,7 @@ body { max-width: 100%; }
 .gw-code b { font: 600 18px ui-monospace, Menlo, monospace; letter-spacing: .08em; color: var(--accent-text); }
 .code-input { width: 100%; margin-top: 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 14px; color: var(--text);
   font: 600 20px ui-monospace, Menlo, monospace; letter-spacing: .12em; text-align: center; text-transform: uppercase; }
-.aw-fresh { text-align: center; color: var(--muted); font-size: 12px; margin: -6px 0 14px; }
+.aw-fresh { text-align: center; color: var(--muted); font-size: 12px; margin: 14px 0 14px; }
 .aw-temp { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0 18px; }
 .aw-target { text-align: center; }
 .aw-target span { display: block; font-size: 11px; letter-spacing: .22em; color: var(--muted); }
@@ -703,8 +703,11 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 /* Gear marks inside the thermostat ring (thermostat mode only) */
 .d-ticks line { stroke: rgba(255,255,255,.55); stroke-width: 2.5; stroke-linecap: round; }
 .d-ticks line.on { stroke: #d92b22; stroke-width: 3; }
-.d-gbadge path { fill: #d92b22; }
-.d-gbadge circle { fill: #fff; }
-.d-gbadge text { font: 700 7px Inter, -apple-system, sans-serif; fill: #d92b22; text-anchor: middle; }
+.d-gbadge { filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.3)); }
+.d-gbadge .gb-gear { fill: #d92b22; stroke: #8f1a14; stroke-width: .7; stroke-linejoin: round; }
+.d-gbadge .gb-ring { fill: #b8231c; stroke: rgba(255,255,255,.35); stroke-width: .6; }
+.d-gbadge .gb-bolt { fill: #ff9b8f; }
+.d-gbadge .gb-face { fill: #fff; stroke: #8f1a14; stroke-width: .5; }
+.d-gbadge text { font: 800 7.5px Inter, -apple-system, sans-serif; fill: #b8231c; text-anchor: middle; }
 .dial[data-on="0"] .d-ticks line { stroke: rgba(255,255,255,.6); }
 .dial[data-mode="manual"] .d-ticks { display: none; }
