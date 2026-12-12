@@ -724,3 +724,4 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 .dial[data-on="0"] .d-gbadge .gb-bolt { fill: #e3ddd5; }
 .dial[data-on="0"] .d-gbadge .gb-face { stroke: #8f877e; }
 .dial[data-on="0"] .d-gbadge text { fill: #7d756d; }
+.room-dot { display: none !important; }

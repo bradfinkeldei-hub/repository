@@ -959,8 +959,9 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
         } else gd.setAttribute("visibility", "hidden");
       }
       // Gear Power uses the gear icon as its knob (placed below); Thermostat keeps the white knob.
-      id("dGearBadge").setAttribute("visibility", manual ? "visible" : "hidden");
-      id("knob").style.display = manual ? "none" : ""; }
+      // The gear icon is the knob in both modes.
+      id("dGearBadge").setAttribute("visibility", "visible");
+      id("knob").style.display = "none"; }
     dialEl.setAttribute("aria-label", manual ? "Gear power" : "Target temperature");
     const endAt = (deg) => { const r = R + 22, d = (deg * Math.PI) / 180; return [CX + r * Math.cos(d), CY + r * Math.sin(d) + 4]; };
     const [mx, my] = endAt(A0 + 4), [Mx, My] = endAt(A0 + SWEEP - 4);
@@ -987,6 +988,9 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       id("arcGlow").style.opacity = m.on ? 0.5 : 0;
       const [kx, ky] = pt(a);
       id("knob").setAttribute("cx", kx); id("knob").setAttribute("cy", ky);
+      // Gear-icon knob (turns as the temperature changes; plain face, no number).
+      id("dGearBadge").setAttribute("transform", `translate(${(+kx).toFixed(1)} ${(+ky).toFixed(1)}) scale(1.15) rotate(${((v || 0) * 12) % 36})`);
+      id("dGearNum").textContent = "";
       id("dTemp").textContent = v == null ? "—" : v + "°";
       id("dLabel").textContent = m.setting ? "SETTING…" : "THERMOSTAT";
       const [lo, hi] = range(); id("dMin").textContent = lo + "°"; id("dMax").textContent = hi + "°";
