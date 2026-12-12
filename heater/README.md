@@ -38,6 +38,7 @@ and `CACHE` in `sw.js`, then run `./release.sh` to build `ember-heater-vX.Y.zip`
 
 | Version | Changes |
 | --- | --- |
+| v1.96 | Clock is smaller and only on the main app. |
 | v1.95 | Large digital clock under the Ember name (main and remote apps). |
 | v1.94 | Gear icon is now brushed grey metal (main and remote apps). |
 | v1.93 | Thermostat: white temperature knob (now see-through) plus a red gear icon with the number on the ring at the running gear, a bit bigger than the knob so it shows under it. Gear Power: the gear icon is the knob. Blue room dot removed. Main and remote apps. |
