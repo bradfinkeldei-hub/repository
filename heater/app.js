@@ -951,17 +951,20 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
         [...tk.children].forEach((l, i) => l.classList.toggle("on", i < lv));
       }
       // A small gear with the number, just inside the ring at the running gear.
-      // Thermostat: a red dot on the red mark at the running gear.
-      const gd = id("dGearDot");
-      if (gd) {
-        if (lv > 0 && !manual) { const a = ((A0 + (lv - 0.5) * SWEEP / n) * Math.PI) / 180;
-          gd.setAttribute("cx", (CX + 112 * Math.cos(a)).toFixed(1)); gd.setAttribute("cy", (CY + 112 * Math.sin(a)).toFixed(1)); gd.setAttribute("visibility", "visible");
-        } else gd.setAttribute("visibility", "hidden");
-      }
-      // Gear Power uses the gear icon as its knob (placed below); Thermostat keeps the white knob.
-      // The gear icon is the knob in both modes.
-      id("dGearBadge").setAttribute("visibility", "visible");
-      id("knob").style.display = "none"; }
+      // Thermostat: the gear icon sits on the ring at the running gear (white knob = temperature).
+      // Gear Power: the gear icon is the knob (placed in the Gear Power branch below).
+      id("dGearDot").setAttribute("visibility", "hidden");
+      const gb = id("dGearBadge");
+      if (manual) { gb.setAttribute("visibility", "visible"); id("knob").style.display = "none"; }
+      else {
+        id("knob").style.display = "";
+        if (lv > 0) { const deg = A0 + (lv - 0.5) * SWEEP / n, a = (deg * Math.PI) / 180;
+          // If the temperature knob is on the same spot, step the gear just outside the ring.
+          const near = m.temp != null && Math.abs(deg - (A0 + SWEEP * frac(m.temp))) < 15, rr = near ? 136 : 112;
+          gb.setAttribute("transform", `translate(${(CX + rr * Math.cos(a)).toFixed(1)} ${(CY + rr * Math.sin(a)).toFixed(1)}) scale(1.05) rotate(${(lv * 9) % 36})`);
+          id("dGearNum").setAttribute("transform", `rotate(${-(lv * 9) % 36})`); id("dGearNum").textContent = lv; gb.setAttribute("visibility", "visible");
+        } else gb.setAttribute("visibility", "hidden");
+      } }
     dialEl.setAttribute("aria-label", manual ? "Gear power" : "Target temperature");
     const endAt = (deg) => { const r = R + 22, d = (deg * Math.PI) / 180; return [CX + r * Math.cos(d), CY + r * Math.sin(d) + 4]; };
     const [mx, my] = endAt(A0 + 4), [Mx, My] = endAt(A0 + SWEEP - 4);
@@ -988,9 +991,6 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       id("arcGlow").style.opacity = m.on ? 0.5 : 0;
       const [kx, ky] = pt(a);
       id("knob").setAttribute("cx", kx); id("knob").setAttribute("cy", ky);
-      // Gear-icon knob (turns as the temperature changes; plain face, no number).
-      id("dGearBadge").setAttribute("transform", `translate(${(+kx).toFixed(1)} ${(+ky).toFixed(1)}) scale(1.15) rotate(${((v || 0) * 12) % 36})`);
-      id("dGearNum").textContent = "";
       id("dTemp").textContent = v == null ? "—" : v + "°";
       id("dLabel").textContent = m.setting ? "SETTING…" : "THERMOSTAT";
       const [lo, hi] = range(); id("dMin").textContent = lo + "°"; id("dMax").textContent = hi + "°";
