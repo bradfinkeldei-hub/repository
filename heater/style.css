@@ -690,3 +690,10 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 .dial[data-on="0"] .knob { stroke: #b9b4ab; }
 .dial[data-on="0"] #gearSegs path.on, .dial[data-on="0"] .gear-segs path.on { stroke: #c2b2a3; }
 .dial[data-on="0"] .d-label { fill: #8f8a82; transition: fill .4s ease; }
+
+/* Tiny fuel gauge under the dial */
+.d-fuel .df-ico { fill: none; stroke: #8f8a82; stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; }
+.d-fuel .df-track { fill: var(--surface-2); stroke: var(--line); stroke-width: .5; }
+.d-fuel .df-bar { fill: #f39a3b; }
+.d-fuel .df-txt { font: 600 9px Inter, -apple-system, sans-serif; fill: var(--muted); }
+.d-fuel.low .df-bar { fill: #e5484d; } .d-fuel.low .df-txt { fill: #e5484d; }

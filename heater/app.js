@@ -1817,7 +1817,17 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   $("btnBurn").onclick = () => beginClean("burn");
   // Fuel: a classic E–F gauge. Tap it to enter a custom amount; the hours at
   // each level are worked out from whatever amount you set.
-  function renderFuelGauge(gal) { drawGauge("", "fuelGauge", gal, S.tankGal); }
+  function renderFuelGauge(gal) { drawGauge("", "fuelGauge", gal, S.tankGal); fuelMini("", gal, S.tankGal); }
+  // Tiny fuel gauge under the dial: a short bar plus "1.1 gal" (red when under 20%).
+  function fuelMini(pre, gal, tank) {
+    const id = (k) => $(pre ? pre + k[0].toUpperCase() + k.slice(1) : k), g = id("dFuel");
+    if (!g) return;
+    if (gal == null || !isFinite(gal)) { g.setAttribute("visibility", "hidden"); return; }
+    const f = tank ? Math.max(0, Math.min(1, gal / tank)) : null;
+    g.setAttribute("visibility", "visible"); g.classList.toggle("low", f != null && f < 0.2);
+    id("dFuelBar").setAttribute("width", f == null ? 0 : Math.max(f > 0 ? 3 : 0, 44 * f).toFixed(1));
+    id("dFuelTxt").textContent = gal.toFixed(1) + " gal";
+  }
   // The E–F gauge, shared by the main screen ("fg…") and the away screen ("awfg…").
   function drawGauge(pre, boxId, gal, tank) {
     const id = (x) => $(pre + x);
@@ -2584,7 +2594,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     $("awFuelCard").hidden = st.leftL == null;
     if (st.leftL != null) {
       const gal = st.leftL / GAL, x = st.x || {}, tank = x.tankGal || null;
-      drawGauge("aw", "awGauge", gal, tank);
+      drawGauge("aw", "awGauge", gal, tank); fuelMini("aw", gal, tank);
       $("awFuelLeft").textContent = tank ? Math.round(gal / tank * 100) + "% left" : gal.toFixed(1) + " gal";
       const h = x.hoursLeft;
       $("awFuelHours").textContent = !h ? "" : (h.now != null && st.power === "running" ? `≈ ${hrsText(h.now)} left at level ${st.level}` : `≈ ${hrsText(h.low)} at level ${x.minLevel || 2} · ${hrsText(h.max)} at level 10`);
