@@ -24,7 +24,7 @@
 <meta name="theme-color" content="#0b0b0d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Ember Heater v1.89</title>
+<title>Ember Heater v1.90</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-512.png">
@@ -32,7 +32,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 <script>try { var t = (JSON.parse(localStorage.getItem("ember.settings") || "{}").theme); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="style.css?v=1.89">
+<link rel="stylesheet" href="style.css?v=1.90">
 </head>
 <body>
 
@@ -43,7 +43,7 @@
       <defs><linearGradient id="mg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5a1f"/><stop offset="1" stop-color="#ffc06a"/></linearGradient></defs>
       <path fill="url(#mg)" d="M32 4c2 10 14 16 14 32a14 14 0 0 1-28 0c0-7 3-11 6-14 0 5 2 8 5 9-1-10 1-19 3-27z"/>
     </svg>
-    <h1>Ember <span class="ver" data-version>v1.89</span></h1>
+    <h1>Ember <span class="ver" data-version>v1.90</span></h1>
     <p class="sub">Smarter control for your Hcalory heater</p>
     <button id="btnConnect" class="btn primary wide">Connect heater</button>
     <button id="btnAll" class="btn ghost wide">Don't see it? Show all devices</button>
@@ -58,7 +58,7 @@
 <!-- Main -->
 <section id="main" class="screen" hidden>
   <header class="top">
-    <div class="brand">Ember <span class="ver" data-version>v1.89</span></div>
+    <div class="brand">Ember <span class="ver" data-version>v1.90</span></div>
     <div class="pill" id="pill"><span class="dot"></span><span id="pillText">Connected</span></div>
     <button class="icon-btn" id="btnSettings" aria-label="Settings">
       <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
@@ -105,7 +105,7 @@
         <line x1="150" x2="150" y1="191" y2="221" class="d-tdiv" id="dTDiv"/>
         <text x="176" y="207" class="d-out" id="dOut"></text>
         <text x="176" y="220" class="d-tl" id="dOutL">OUTSIDE</text>
-        <g class="d-fuel" id="dFuel" visibility="hidden"><path class="df-track" d="M266 24 A17 17 0 0 1 300 24"/><path class="df-bar" id="dFuelBar" d=""/><line class="df-needle" id="dFuelNeedle" x1="283" y1="24" x2="283" y2="11"/><circle class="df-hub" cx="283" cy="24" r="2.2"/><text class="df-ef" x="263" y="34">E</text><text class="df-ef" x="303" y="34">F</text><text class="df-txt" id="dFuelTxt" x="283" y="46"></text><text class="df-hrs" id="dFuelHrs" x="283" y="56"></text></g>
+        <g class="d-fuel" id="dFuel" visibility="hidden"><path class="df-track" d="M266 24 A17 17 0 0 1 300 24"/><path class="df-bar" id="dFuelBar" d=""/><line class="df-needle" id="dFuelNeedle" x1="283" y1="24" x2="283" y2="11"/><circle class="df-hub" cx="283" cy="24" r="2.2"/><text class="df-ef" x="262" y="36">E</text><text class="df-ef" x="304" y="36">F</text><text class="df-txt" id="dFuelTxt" x="283" y="51"></text><text class="df-hrs" id="dFuelHrs" x="283" y="64"></text></g>
       </svg>
       <button class="step" id="plus" aria-label="Warmer">+</button>
       <div class="dmodes" role="tablist" aria-label="Control mode">
@@ -276,7 +276,7 @@
       <line x1="150" x2="150" y1="191" y2="221" class="d-tdiv" id="awDTDiv"/>
       <text x="176" y="207" class="d-out" id="awDOut"></text>
       <text x="176" y="220" class="d-tl" id="awDOutL">OUTSIDE</text>
-      <g class="d-fuel" id="awDFuel" visibility="hidden"><path class="df-track" d="M266 24 A17 17 0 0 1 300 24"/><path class="df-bar" id="awDFuelBar" d=""/><line class="df-needle" id="awDFuelNeedle" x1="283" y1="24" x2="283" y2="11"/><circle class="df-hub" cx="283" cy="24" r="2.2"/><text class="df-ef" x="263" y="34">E</text><text class="df-ef" x="303" y="34">F</text><text class="df-txt" id="awDFuelTxt" x="283" y="46"></text><text class="df-hrs" id="awDFuelHrs" x="283" y="56"></text></g>
+      <g class="d-fuel" id="awDFuel" visibility="hidden"><path class="df-track" d="M266 24 A17 17 0 0 1 300 24"/><path class="df-bar" id="awDFuelBar" d=""/><line class="df-needle" id="awDFuelNeedle" x1="283" y1="24" x2="283" y2="11"/><circle class="df-hub" cx="283" cy="24" r="2.2"/><text class="df-ef" x="262" y="36">E</text><text class="df-ef" x="304" y="36">F</text><text class="df-txt" id="awDFuelTxt" x="283" y="51"></text><text class="df-hrs" id="awDFuelHrs" x="283" y="64"></text></g>
     </svg>
     <button class="step" id="awPlus" aria-label="Higher">+</button>
     <div class="dmodes" role="tablist" aria-label="Control mode">
@@ -587,14 +587,14 @@
     </div>
 
     <button class="btn ghost wide" id="btnDisconnect">Disconnect</button>
-    <p class="fine center"><span data-version>v1.89</span> · Unofficial app. Not made by or affiliated with Hcalory. The heater always runs its own safe cool-down.</p>
+    <p class="fine center"><span data-version>v1.90</span> · Unofficial app. Not made by or affiliated with Hcalory. The heater always runs its own safe cool-down.</p>
   </div>
 </div>
 
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="protocol.js?v=1.89"></script>
-<script src="govee.js?v=1.89"></script>
-<script src="app.js?v=1.89"></script>
+<script src="protocol.js?v=1.90"></script>
+<script src="govee.js?v=1.90"></script>
+<script src="app.js?v=1.90"></script>
 </body>
 </html>

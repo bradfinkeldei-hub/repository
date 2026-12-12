@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.89"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.90"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -953,7 +953,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       // A small gear with the number, just inside the ring at the running gear.
       const gb = id("dGearBadge");
       if (gb) {
-        if (lv > 0 && !manual) { const a = ((A0 + (lv - 0.5) * SWEEP / n) * Math.PI) / 180;
+        if (lv > 0) { const a = ((A0 + (lv - 0.5) * SWEEP / n) * Math.PI) / 180;
           gb.setAttribute("transform", `translate(${(CX + 135 * Math.cos(a)).toFixed(1)} ${(CY + 135 * Math.sin(a)).toFixed(1)}) rotate(${(lv * 9) % 36})`); id("dGearNum").setAttribute("transform", `rotate(${-(lv * 9) % 36})`);
           id("dGearNum").textContent = lv; gb.setAttribute("visibility", "visible");
         } else gb.setAttribute("visibility", "hidden");
