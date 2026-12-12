@@ -1841,8 +1841,8 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     const f = tank ? Math.max(0, Math.min(1, gal / tank)) : null;
     g.setAttribute("visibility", "visible"); g.classList.toggle("low", f != null && f < 0.2);
     // Small E–F dial: arc fills left to right, needle points at the level.
-    const k = f == null ? 0 : f, ang = Math.PI * (1 + k), X = (r) => (270 + r * Math.cos(ang)).toFixed(1), Y = (r) => (40 + r * Math.sin(ang)).toFixed(1);
-    id("dFuelBar").setAttribute("d", k > 0.01 ? `M253 40 A17 17 0 0 1 ${X(17)} ${Y(17)}` : "");
+    const k = f == null ? 0 : f, ang = Math.PI * (1 + k), X = (r) => (283 + r * Math.cos(ang)).toFixed(1), Y = (r) => (24 + r * Math.sin(ang)).toFixed(1);
+    id("dFuelBar").setAttribute("d", k > 0.01 ? `M266 24 A17 17 0 0 1 ${X(17)} ${Y(17)}` : "");
     id("dFuelNeedle").setAttribute("x2", X(13)); id("dFuelNeedle").setAttribute("y2", Y(13));
     id("dFuelTxt").textContent = gal.toFixed(1) + " gal";
     // Hours left at the level it's running at now (blank while off).

@@ -711,3 +711,4 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 .d-gbadge text { font: 800 7.5px Inter, -apple-system, sans-serif; fill: #b8231c; text-anchor: middle; }
 .dial[data-on="0"] .d-ticks line { stroke: rgba(255,255,255,.6); }
 .dial[data-mode="manual"] .d-ticks { display: none; }
+.dial { overflow: visible; }
