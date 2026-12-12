@@ -38,6 +38,7 @@ and `CACHE` in `sw.js`, then run `./release.sh` to build `ember-heater-vX.Y.zip`
 
 | Version | Changes |
 | --- | --- |
+| v1.94 | Gear icon is now brushed grey metal (main and remote apps). |
 | v1.93 | Thermostat: white temperature knob (now see-through) plus a red gear icon with the number on the ring at the running gear, a bit bigger than the knob so it shows under it. Gear Power: the gear icon is the knob. Blue room dot removed. Main and remote apps. |
 | v1.92 | Thermostat: the gear badge is replaced by a red dot on the red mark at the running gear. Gear Power: the white knob is now a gear icon with the gear number (grey when off). Main and remote apps. |
 | v1.91 | Removed the status rectangle on the main and remote apps: the dial already shows on/off, gear, fuel and hours. Run-for and Start-in countdowns still show as a slim pill when set; faults keep their own card. |
