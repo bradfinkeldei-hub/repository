@@ -717,3 +717,10 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 .sbar { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 0 4px !important; min-height: 0 !important; }
 .sbar .sb-top, .sbar .sb-segs, .sbar .sb-row { display: none !important; }
 .sbar .sb-timer { margin-top: 0; margin-bottom: 8px; }
+/* Thermostat: red dot on the running gear's mark. Gear Power: the gear icon is the knob. */
+.d-gdot { fill: #d92b22; stroke: #fff; stroke-width: 1.5; }
+.dial[data-on="0"] .d-gbadge .gb-gear { fill: #b9b0a6; stroke: #8f877e; }
+.dial[data-on="0"] .d-gbadge .gb-ring { fill: #a39a90; }
+.dial[data-on="0"] .d-gbadge .gb-bolt { fill: #e3ddd5; }
+.dial[data-on="0"] .d-gbadge .gb-face { stroke: #8f877e; }
+.dial[data-on="0"] .d-gbadge text { fill: #7d756d; }

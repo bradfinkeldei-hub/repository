@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.91"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.92"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -951,13 +951,16 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
         [...tk.children].forEach((l, i) => l.classList.toggle("on", i < lv));
       }
       // A small gear with the number, just inside the ring at the running gear.
-      const gb = id("dGearBadge");
-      if (gb) {
-        if (lv > 0) { const a = ((A0 + (lv - 0.5) * SWEEP / n) * Math.PI) / 180;
-          gb.setAttribute("transform", `translate(${(CX + 135 * Math.cos(a)).toFixed(1)} ${(CY + 135 * Math.sin(a)).toFixed(1)}) rotate(${(lv * 9) % 36})`); id("dGearNum").setAttribute("transform", `rotate(${-(lv * 9) % 36})`);
-          id("dGearNum").textContent = lv; gb.setAttribute("visibility", "visible");
-        } else gb.setAttribute("visibility", "hidden");
-      } }
+      // Thermostat: a red dot on the red mark at the running gear.
+      const gd = id("dGearDot");
+      if (gd) {
+        if (lv > 0 && !manual) { const a = ((A0 + (lv - 0.5) * SWEEP / n) * Math.PI) / 180;
+          gd.setAttribute("cx", (CX + 112 * Math.cos(a)).toFixed(1)); gd.setAttribute("cy", (CY + 112 * Math.sin(a)).toFixed(1)); gd.setAttribute("visibility", "visible");
+        } else gd.setAttribute("visibility", "hidden");
+      }
+      // Gear Power uses the gear icon as its knob (placed below); Thermostat keeps the white knob.
+      id("dGearBadge").setAttribute("visibility", manual ? "visible" : "hidden");
+      id("knob").style.display = manual ? "none" : ""; }
     dialEl.setAttribute("aria-label", manual ? "Gear power" : "Target temperature");
     const endAt = (deg) => { const r = R + 22, d = (deg * Math.PI) / 180; return [CX + r * Math.cos(d), CY + r * Math.sin(d) + 4]; };
     const [mx, my] = endAt(A0 + 4), [Mx, My] = endAt(A0 + SWEEP - 4);
@@ -970,6 +973,8 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       [...g.children].forEach((p, i) => p.classList.toggle("on", i < lvl));
       const [a1, a2] = segAngles(Math.max(0, lvl - 1), n), [kx, ky] = pt(lvl ? (a1 + a2) / 2 : A0);
       id("knob").setAttribute("cx", kx); id("knob").setAttribute("cy", ky);
+      id("dGearBadge").setAttribute("transform", `translate(${(+kx).toFixed(1)} ${(+ky).toFixed(1)}) scale(1.15) rotate(${(lvl * 9) % 36})`);
+      id("dGearNum").setAttribute("transform", `rotate(${-(lvl * 9) % 36})`); id("dGearNum").textContent = lvl;
       id("dLabel").textContent = "GEAR POWER";
       id("dTemp").innerHTML = `${lvl}<tspan dx="4"> / ${n}</tspan>`;
       id("dMin").textContent = m.on ? "1" : "0"; id("dMax").textContent = String(n);

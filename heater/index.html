@@ -24,7 +24,7 @@
 <meta name="theme-color" content="#0b0b0d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Ember Heater v1.91</title>
+<title>Ember Heater v1.92</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-512.png">
@@ -32,7 +32,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 <script>try { var t = (JSON.parse(localStorage.getItem("ember.settings") || "{}").theme); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="style.css?v=1.91">
+<link rel="stylesheet" href="style.css?v=1.92">
 </head>
 <body>
 
@@ -43,7 +43,7 @@
       <defs><linearGradient id="mg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5a1f"/><stop offset="1" stop-color="#ffc06a"/></linearGradient></defs>
       <path fill="url(#mg)" d="M32 4c2 10 14 16 14 32a14 14 0 0 1-28 0c0-7 3-11 6-14 0 5 2 8 5 9-1-10 1-19 3-27z"/>
     </svg>
-    <h1>Ember <span class="ver" data-version>v1.91</span></h1>
+    <h1>Ember <span class="ver" data-version>v1.92</span></h1>
     <p class="sub">Smarter control for your Hcalory heater</p>
     <button id="btnConnect" class="btn primary wide">Connect heater</button>
     <button id="btnAll" class="btn ghost wide">Don't see it? Show all devices</button>
@@ -58,7 +58,7 @@
 <!-- Main -->
 <section id="main" class="screen" hidden>
   <header class="top">
-    <div class="brand">Ember <span class="ver" data-version>v1.91</span></div>
+    <div class="brand">Ember <span class="ver" data-version>v1.92</span></div>
     <div class="pill" id="pill"><span class="dot"></span><span id="pillText">Connected</span></div>
     <button class="icon-btn" id="btnSettings" aria-label="Settings">
       <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
@@ -92,7 +92,7 @@
         <path id="track" class="track" d=""/>
         <path id="arcGlow" class="arc-glow" d="" filter="url(#glow)"/>
         <path id="arc" class="arc" d=""/>
-        <g id="gearSegs"></g><g id="dTicks" class="d-ticks"></g><g id="dGearBadge" class="d-gbadge" visibility="hidden"><path class="gb-gear" d="M8.84 -1.69 L11.43 -1.23 L11.43 1.23 L8.84 1.69 L8.14 3.83 L9.97 5.73 L8.53 7.71 L6.16 6.56 L4.34 7.89 L4.70 10.50 L2.37 11.25 L1.13 8.93 L-1.13 8.93 L-2.37 11.25 L-4.70 10.50 L-4.34 7.89 L-6.16 6.56 L-8.53 7.71 L-9.97 5.73 L-8.14 3.83 L-8.84 1.69 L-11.43 1.23 L-11.43 -1.23 L-8.84 -1.69 L-8.14 -3.83 L-9.97 -5.73 L-8.53 -7.71 L-6.16 -6.56 L-4.34 -7.89 L-4.70 -10.50 L-2.37 -11.25 L-1.13 -8.93 L1.13 -8.93 L2.37 -11.25 L4.70 -10.50 L4.34 -7.89 L6.16 -6.56 L8.53 -7.71 L9.97 -5.73 L8.14 -3.83Z"/><circle class="gb-ring" r="7.6"/><circle class="gb-bolt" cx="6.02" cy="1.86" r=".7"/><circle class="gb-bolt" cx="0.09" cy="6.30" r=".7"/><circle class="gb-bolt" cx="-5.96" cy="2.03" r=".7"/><circle class="gb-bolt" cx="-3.77" cy="-5.04" r=".7"/><circle class="gb-bolt" cx="3.63" cy="-5.15" r=".7"/><circle class="gb-face" r="5.4"/><text id="dGearNum" y="2.7"></text></g>
+        <g id="gearSegs"></g><g id="dTicks" class="d-ticks"></g><circle id="dGearDot" class="d-gdot" r="4.2" visibility="hidden"/><g id="dGearBadge" class="d-gbadge" visibility="hidden"><path class="gb-gear" d="M8.84 -1.69 L11.43 -1.23 L11.43 1.23 L8.84 1.69 L8.14 3.83 L9.97 5.73 L8.53 7.71 L6.16 6.56 L4.34 7.89 L4.70 10.50 L2.37 11.25 L1.13 8.93 L-1.13 8.93 L-2.37 11.25 L-4.70 10.50 L-4.34 7.89 L-6.16 6.56 L-8.53 7.71 L-9.97 5.73 L-8.14 3.83 L-8.84 1.69 L-11.43 1.23 L-11.43 -1.23 L-8.84 -1.69 L-8.14 -3.83 L-9.97 -5.73 L-8.53 -7.71 L-6.16 -6.56 L-4.34 -7.89 L-4.70 -10.50 L-2.37 -11.25 L-1.13 -8.93 L1.13 -8.93 L2.37 -11.25 L4.70 -10.50 L4.34 -7.89 L6.16 -6.56 L8.53 -7.71 L9.97 -5.73 L8.14 -3.83Z"/><circle class="gb-ring" r="7.6"/><circle class="gb-bolt" cx="6.02" cy="1.86" r=".7"/><circle class="gb-bolt" cx="0.09" cy="6.30" r=".7"/><circle class="gb-bolt" cx="-5.96" cy="2.03" r=".7"/><circle class="gb-bolt" cx="-3.77" cy="-5.04" r=".7"/><circle class="gb-bolt" cx="3.63" cy="-5.15" r=".7"/><circle class="gb-face" r="5.4"/><text id="dGearNum" y="2.7"></text></g>
         <text class="d-end" id="dMin" x="0" y="0"></text><text class="d-end" id="dMax" x="0" y="0"></text>
         <circle class="d-disc" cx="150" cy="150" r="86"/>
         <g id="dialArt" class="dial-art" data-box="90 130 120 52" data-st="off" aria-hidden="true"></g>
@@ -263,7 +263,7 @@
       <path id="awTrack" class="track" d=""/>
       <path id="awArcGlow" class="arc-glow" d="" filter="url(#awGlowF)"/>
       <path id="awArc" class="arc" d=""/>
-      <g id="awGearSegs" class="gear-segs"></g><g id="awDTicks" class="d-ticks"></g><g id="awDGearBadge" class="d-gbadge" visibility="hidden"><path class="gb-gear" d="M8.84 -1.69 L11.43 -1.23 L11.43 1.23 L8.84 1.69 L8.14 3.83 L9.97 5.73 L8.53 7.71 L6.16 6.56 L4.34 7.89 L4.70 10.50 L2.37 11.25 L1.13 8.93 L-1.13 8.93 L-2.37 11.25 L-4.70 10.50 L-4.34 7.89 L-6.16 6.56 L-8.53 7.71 L-9.97 5.73 L-8.14 3.83 L-8.84 1.69 L-11.43 1.23 L-11.43 -1.23 L-8.84 -1.69 L-8.14 -3.83 L-9.97 -5.73 L-8.53 -7.71 L-6.16 -6.56 L-4.34 -7.89 L-4.70 -10.50 L-2.37 -11.25 L-1.13 -8.93 L1.13 -8.93 L2.37 -11.25 L4.70 -10.50 L4.34 -7.89 L6.16 -6.56 L8.53 -7.71 L9.97 -5.73 L8.14 -3.83Z"/><circle class="gb-ring" r="7.6"/><circle class="gb-bolt" cx="6.02" cy="1.86" r=".7"/><circle class="gb-bolt" cx="0.09" cy="6.30" r=".7"/><circle class="gb-bolt" cx="-5.96" cy="2.03" r=".7"/><circle class="gb-bolt" cx="-3.77" cy="-5.04" r=".7"/><circle class="gb-bolt" cx="3.63" cy="-5.15" r=".7"/><circle class="gb-face" r="5.4"/><text id="awDGearNum" y="2.7"></text></g>
+      <g id="awGearSegs" class="gear-segs"></g><g id="awDTicks" class="d-ticks"></g><circle id="awDGearDot" class="d-gdot" r="4.2" visibility="hidden"/><g id="awDGearBadge" class="d-gbadge" visibility="hidden"><path class="gb-gear" d="M8.84 -1.69 L11.43 -1.23 L11.43 1.23 L8.84 1.69 L8.14 3.83 L9.97 5.73 L8.53 7.71 L6.16 6.56 L4.34 7.89 L4.70 10.50 L2.37 11.25 L1.13 8.93 L-1.13 8.93 L-2.37 11.25 L-4.70 10.50 L-4.34 7.89 L-6.16 6.56 L-8.53 7.71 L-9.97 5.73 L-8.14 3.83 L-8.84 1.69 L-11.43 1.23 L-11.43 -1.23 L-8.84 -1.69 L-8.14 -3.83 L-9.97 -5.73 L-8.53 -7.71 L-6.16 -6.56 L-4.34 -7.89 L-4.70 -10.50 L-2.37 -11.25 L-1.13 -8.93 L1.13 -8.93 L2.37 -11.25 L4.70 -10.50 L4.34 -7.89 L6.16 -6.56 L8.53 -7.71 L9.97 -5.73 L8.14 -3.83Z"/><circle class="gb-ring" r="7.6"/><circle class="gb-bolt" cx="6.02" cy="1.86" r=".7"/><circle class="gb-bolt" cx="0.09" cy="6.30" r=".7"/><circle class="gb-bolt" cx="-5.96" cy="2.03" r=".7"/><circle class="gb-bolt" cx="-3.77" cy="-5.04" r=".7"/><circle class="gb-bolt" cx="3.63" cy="-5.15" r=".7"/><circle class="gb-face" r="5.4"/><text id="awDGearNum" y="2.7"></text></g>
       <text class="d-end" id="awDMin" x="0" y="0"></text><text class="d-end" id="awDMax" x="0" y="0"></text>
       <circle class="d-disc" cx="150" cy="150" r="86"/>
       <g id="awDialArt" class="dial-art" data-box="90 130 120 52" data-st="off" aria-hidden="true"></g>
@@ -587,14 +587,14 @@
     </div>
 
     <button class="btn ghost wide" id="btnDisconnect">Disconnect</button>
-    <p class="fine center"><span data-version>v1.91</span> · Unofficial app. Not made by or affiliated with Hcalory. The heater always runs its own safe cool-down.</p>
+    <p class="fine center"><span data-version>v1.92</span> · Unofficial app. Not made by or affiliated with Hcalory. The heater always runs its own safe cool-down.</p>
   </div>
 </div>
 
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="protocol.js?v=1.91"></script>
-<script src="govee.js?v=1.91"></script>
-<script src="app.js?v=1.91"></script>
+<script src="protocol.js?v=1.92"></script>
+<script src="govee.js?v=1.92"></script>
+<script src="app.js?v=1.92"></script>
 </body>
 </html>
