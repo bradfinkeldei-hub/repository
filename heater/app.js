@@ -959,9 +959,8 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       else {
         id("knob").style.display = "";
         if (lv > 0) { const deg = A0 + (lv - 0.5) * SWEEP / n, a = (deg * Math.PI) / 180;
-          // If the temperature knob is on the same spot, step the gear just outside the ring.
-          const near = m.temp != null && Math.abs(deg - (A0 + SWEEP * frac(m.temp))) < 15, rr = near ? 136 : 112;
-          gb.setAttribute("transform", `translate(${(CX + rr * Math.cos(a)).toFixed(1)} ${(CY + rr * Math.sin(a)).toFixed(1)}) scale(1.05) rotate(${(lv * 9) % 36})`);
+          // Slightly bigger than the white knob, so it still shows when the knob sits on it.
+          gb.setAttribute("transform", `translate(${(CX + 112 * Math.cos(a)).toFixed(1)} ${(CY + 112 * Math.sin(a)).toFixed(1)}) scale(1.35) rotate(${(lv * 9) % 36})`);
           id("dGearNum").setAttribute("transform", `rotate(${-(lv * 9) % 36})`); id("dGearNum").textContent = lv; gb.setAttribute("visibility", "visible");
         } else gb.setAttribute("visibility", "hidden");
       } }

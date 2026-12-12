@@ -725,3 +725,5 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 .dial[data-on="0"] .d-gbadge .gb-face { stroke: #8f877e; }
 .dial[data-on="0"] .d-gbadge text { fill: #7d756d; }
 .room-dot { display: none !important; }
+/* Thermostat knob is see-through so the gear icon shows under it */
+.dial[data-mode="thermo"] .knob { fill-opacity: .5; }
