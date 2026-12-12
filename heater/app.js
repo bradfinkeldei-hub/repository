@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.94"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.95"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -894,6 +894,14 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     if (slot.act !== "both") delete S.schedOwn[slot.id];
     saveS(); renderSchedule(); if (slot.on) toast(schedSay(slot));
   });
+
+  /* ---------------- Clock ---------------- */
+  // Large digital clock under the Ember name (main and remote screens).
+  function renderClock() {
+    const d = new Date(), h = d.getHours(), h12 = h % 12 || 12, mm = String(d.getMinutes()).padStart(2, "0");
+    document.querySelectorAll("[data-clock]").forEach((el) => { el.innerHTML = `${h12}:${mm}<small>${h < 12 ? "AM" : "PM"}</small>`; });
+  }
+  renderClock(); setInterval(renderClock, 5000);
 
   /* ---------------- Loop ---------------- */
   async function tick() {

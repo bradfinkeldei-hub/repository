@@ -736,3 +736,8 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 .d-gbadge .gb-face { fill: #fbfbfc; stroke: #5b6068; stroke-width: .5; }
 .d-gbadge text { fill: #2f3338; }
 .dial[data-on="0"] .d-gbadge { opacity: .7; }
+/* Large digital clock under the Ember name */
+.brand-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.brand-wrap .brand { flex: none; }
+.clock { font: 300 44px/1 Inter, -apple-system, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+.clock small { font-size: 15px; font-weight: 600; letter-spacing: .06em; margin-left: 6px; color: var(--muted); }
