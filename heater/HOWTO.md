@@ -6,7 +6,7 @@ It isn't made by or affiliated with Hcalory.
 **Free · no app store · no developer account · works on Android and iPhone/iPad**
 
 <p>
-<img src="docs/02-heating.png" width="240" alt="Heating at level 10 toward 70 degrees, with the status bar on top">
+<img src="docs/02-heating.png" width="240" alt="Heating toward 70 degrees">
 <img src="docs/03-turn-off.png" width="240" alt="Turn off: choose a 1, 5, 10 or 20 minute burn-off, or off now">
 <img src="docs/06-away.png" width="240" alt="Controlling the heater from away">
 </p>
@@ -18,7 +18,7 @@ It isn't made by or affiliated with Hcalory.
 - **Clean shutdown.** When you tap Turn off, you pick a **1, 5, 10 or 20 minute** burn-off at full power (or Off now). It then shuts down, and the heater still does its own safe cool-down.
 - **One-dial thermostat.** It runs at full power while the room is cold, eases down as it gets close, then holds at a low level (2 by default) instead of cycling on and off.
 - **Three temperature buttons plus one Custom** (Sleep, Comfort, Boost). Tap to use, tap again to change. Each button can have its own power levels and clean-burn length.
-- **Status bar** at the top: on/off, current level, the setting it follows, and fuel left.
+- **Dial at a glance:** a clock under the Ember name, room and outside temperatures inside the dial, a gear icon at the running gear (red marks up to it), a small yellow E–F fuel gauge with hours left, and a dimmed dial when off.
 - **Fuel gauge.** A classic E–F gauge. Tap it to enter exactly how much fuel is in the tank, and the hours left at every power level update to match.
 - **Govee thermometer as the room gauge** (optional), so it heats to the temperature where you sit.
 - **Schedule:** Morning, Midday and Evening windows, each with a start and stop time and which button to use.
@@ -160,10 +160,10 @@ Commands go through the same path as away control, so the home device carries th
 
 | | |
 | --- | --- |
-| **Status bar** (top) | On/off, current level 1–10, the setting it follows, room temperature, fuel left and hours at that level. |
+| **Dial** | Room and outside temperatures in the middle, a metal gear icon showing the running gear 1–10, a small E–F fuel gauge (top right) with hours left at that gear, and a clock under the name. The dial dims when the heater is off. |
 | **Thermostat** | Drag the dial or use −/+. It runs at full power until it's close, eases down, then holds at a low level. Tap **How it heats** for the details. |
 | **Buttons** | Sleep, Comfort, Boost and one Custom. Tap to use; tap again to change its temperature, levels and burn-off. |
-| **Power level** | Pick a fixed level 1–10 instead of the thermostat. |
+| **Gear Power** | Pick a fixed gear 1–10 instead of the thermostat. Shows 0 when the heater is off. |
 | **Turn off** | Choose a 1, 5, 10 or 20 min burn-off at full power, or Off now. |
 | **Fan only** | When the heater is off, run just the blower (no heat, no fuel). New in v1.24: if it doesn't work on your heater, send the log. |
 | **Fuel** | A classic E–F gauge. Tap it to enter a custom amount and your **tank size** (any size, e.g. 10 gal), or tap **Filled up**. Shows hours left at every level, worked out from the amount you set. |
@@ -183,9 +183,9 @@ Commands go through the same path as away control, so the home device carries th
 
 **Schedule:** three daily slots (Morning, Midday, Evening). For each, pick **On & off** (on at one time, off at another), **Turn on** (only turns on, with the preset you pick), or **Turn off** (only turns off, with your burn-off, even if you started the heater yourself). Example: Morning *On & off* 4:00 → 7:00, Evening *Turn off* at 10:00 PM. You can also see and change the schedule from **Control from away** on your phone (tap Schedule, edit a slot, tap Save), or ask Claude: "turn the heater off at 10 PM every evening".
 
-**Run for a set time:** under Start heating, tap **Run for 30m / 1h / 2h / Custom**. The time includes the burn-off: "30m" with a 10-minute burn-off heats for 20 minutes, burns off for 10, and is off at exactly 30 minutes. While heating, the same row reads **Turn off in**. The status card shows when it will be off; tap ✕ to cancel. Also from away and by voice ("run the heater for 45 minutes").
+**Run for a set time:** under Start heating, tap **Run for 30m / 1h / 2h / Custom**. The time includes the burn-off: "30m" with a 10-minute burn-off heats for 20 minutes, burns off for 10, and is off at exactly 30 minutes. While heating, the same row reads **Turn off in**. A pill under the buttons shows when it will be off; tap ✕ to cancel. Also from away and by voice ("run the heater for 45 minutes").
 
-**Start later:** the **Start in 30m / 1h / Custom / At…** row turns the heater on after that long (for example in an hour and a half), or at a clock time with **At…** (today, or tomorrow if that time has passed). The row then shows "Starts 6:30 AM". The status card shows when it will start; ✕ cancels. Also from away and by voice ("turn the heater on in 90 minutes").
+**Start later:** the **Start in 30m / 1h / Custom / At…** row turns the heater on after that long (for example in an hour and a half), or at a clock time with **At…** (today, or tomorrow if that time has passed). The row then shows "Starts 6:30 AM". A pill under the buttons shows when it will start; ✕ cancels. Also from away and by voice ("turn the heater on in 90 minutes").
 
 ## Good to know
 
