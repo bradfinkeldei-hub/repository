@@ -38,6 +38,7 @@ and `CACHE` in `sw.js`, then run `./release.sh` to build `ember-heater-vX.Y.zip`
 
 | Version | Changes |
 | --- | --- |
+| v1.98 | Fuel gauge is yellow. Start heating button is muted with orange-red words (main and remote apps). |
 | v1.97 | Remote no longer shows the heater's ignition level (e.g. 10) while igniting; it shows your chosen gear until the heater is heating. |
 | v1.96 | Clock is smaller and only on the main app. |
 | v1.95 | Large digital clock under the Ember name (main and remote apps). |
