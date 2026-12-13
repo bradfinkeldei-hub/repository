@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.96"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.97"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -2109,7 +2109,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     const left = Math.max(0, S.tankGal * GAL - stats.sinceFillL);
     return {
       v: 1, at: Date.now(), connected: !!(heater && heater.proto && !reconnecting), reconnecting: !!reconnecting, name: link ? link.name : null,
-      power: s ? s.power : null, level: s ? s.level : null, setpoint: s ? s.setpoint : null, max: maxLevel(),
+      power: s ? s.power : null, level: s && (s.power === "running" || s.power === "fan") ? s.level : null, setpoint: s ? s.setpoint : null, max: maxLevel(),
       fault: s ? s.fault : null, volts: s ? s.volts : null,
       noRetry: coFault(s),
       ...(() => {
@@ -2552,7 +2552,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   function awPaintDial() {
     const st = awState; if (!st) return;
     const on = st.power === "running" || st.power === "starting", max = st.max || 10, view = awView || st.mode;
-    const lvlNow = awLvl ?? (st.mode === "manual" ? (on && st.level != null ? st.level : st.manualLevel) : on ? st.level : null) ?? 1;
+    const lvlNow = awLvl ?? (st.mode === "manual" ? (st.power === "running" && st.level != null ? st.level : st.manualLevel) : on ? st.level : null) ?? 1;
     paintDial("aw", { mode: view, temp: awTarget ?? show(st.targetC), level: lvlNow, max, roomC: st.roomC, outC: st.outC ?? awOut.c, on, heatLevel: st.power === "running" ? st.level : null, setting: true });
   }
   function renderAway() {
@@ -2579,13 +2579,13 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     }
     $("awBar").dataset.state = state; $("awState").textContent = label;
     heaterArt("awDialArt", stale || !st.connected ? "off" : st.power, st.level, st.max || 10);
-    $("awLevel").innerHTML = stale ? `as of ${hl.ago}` : !st.connected ? "No live data" : st.power === "fan" ? (st.level != null ? `Fan <b>${st.level}</b><small> / ${max}</small>` : "Fan · no fuel") : st.power === "error" ? "Needs attention" : on && st.level != null ? `Level <b>${st.level}</b><small> / ${max}</small>` : on && st.setpoint != null ? `Heater set <b>${st.setpoint}°</b>` : st.mode === "manual" ? `Runs level ${st.manualLevel || "—"}` : `Runs level ${st.hold}–${st.top}`;
+    $("awLevel").innerHTML = stale ? `as of ${hl.ago}` : !st.connected ? "No live data" : st.power === "fan" ? (st.level != null ? `Fan <b>${st.level}</b><small> / ${max}</small>` : "Fan · no fuel") : st.power === "error" ? "Needs attention" : st.power === "running" && st.level != null ? `Level <b>${st.level}</b><small> / ${max}</small>` : on && st.setpoint != null ? `Heater set <b>${st.setpoint}°</b>` : st.mode === "manual" ? `Runs level ${st.manualLevel || "—"}` : `Runs level ${st.hold}–${st.top}`;
     const segs = $("awSegs"); if (segs.children.length !== max) segs.innerHTML = "<i></i>".repeat(max);
     const segL = !stale && st.connected && (on || st.power === "fan") && st.level != null ? st.level : null;
     [...segs.children].forEach((el, i) => el.classList.toggle("on", segL != null && i < segL));
     const room = st.roomC != null ? ` · room ${show(st.roomC)}°` : "";
-    $("awSetting").textContent = st.power === "fan" ? `Fan only · no fuel used${room}` : st.mode === "manual" ? `Manual · level ${(on && st.level != null ? st.level : st.manualLevel) || "—"}${room}` : `${st.tuneName} · ${show(st.targetC)}°${room}`;
-    const gal = (st.leftL / GAL).toFixed(1), lvl = on && st.level != null ? st.level : st.mode === "manual" ? st.manualLevel || 5 : st.top;
+    $("awSetting").textContent = st.power === "fan" ? `Fan only · no fuel used${room}` : st.mode === "manual" ? `Manual · level ${(st.power === "running" && st.level != null ? st.level : st.manualLevel) || "—"}${room}` : `${st.tuneName} · ${show(st.targetC)}°${room}`;
+    const gal = (st.leftL / GAL).toFixed(1), lvl = st.power === "running" && st.level != null ? st.level : st.mode === "manual" ? st.manualLevel || 5 : st.top;
     const rate = 0.16 + (0.62 - 0.16) * (Math.max(1, Math.min(max, lvl)) - 1) / (max - 1);
     $("awFuel").textContent = `${gal} gal · ≈ ${Math.round(st.leftL / rate)} h at level ${lvl}`;
 
@@ -2596,7 +2596,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     // The same dial as the main screen
     const view = awView || st.mode;
     document.querySelectorAll("#away [data-awmode]").forEach((b) => b.classList.toggle("on", b.dataset.awmode === view));
-    const lvlNow = awLvl ?? (st.mode === "manual" ? (on && st.level != null ? st.level : st.manualLevel) : on ? st.level : null) ?? 1;
+    const lvlNow = awLvl ?? (st.mode === "manual" ? (st.power === "running" && st.level != null ? st.level : st.manualLevel) : on ? st.level : null) ?? 1;
     // Outside: from the home device, or (backup) fetched here for the heater's location.
     const ol = st.x && st.x.outLoc;
     if (st.outC == null && ol && Date.now() - awOut.at > 15 * 60000) { awOut.at = Date.now(); weatherAt(ol.lat, ol.lon).then((c) => { if (c != null) { awOut.c = c; renderAway(); } }); }
@@ -2695,7 +2695,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
         (awPending.action === "fuel" && st.leftL != null && Math.abs(st.leftL / GAL - awPending.value) < 0.15) ||
         (awPending.action === "schedset" && st.x && st.x.sched && (() => { const [id, on, act, a, z] = awPending.value.split("|"); const x = st.x.sched.find((y) => y.id === id); return x && x.on === (on === "1") && x.act === act && x.start === a && x.stop === z; })()) ||
         (awPending.action === "fuelfull" && st.leftL != null && st.x && st.x.tankGal && st.x.tankGal - st.leftL / GAL < 0.15) ||
-        (awPending.action === "level" && st.mode === "manual" && (on ? st.level === awPending.value : st.manualLevel === awPending.value));
+        (awPending.action === "level" && st.mode === "manual" && (st.power === "running" ? st.level === awPending.value : st.manualLevel === awPending.value));
       if (done) { $("awMsg").textContent = "Done ✓ The heater has it."; awPending = null; awView = null; awLvl = null; awFanLvl = null; if (!awTargetTimer) awTarget = null; }
     }
   }
@@ -2803,7 +2803,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     clearTimeout(awGearTimer); awGearTimer = setTimeout(() => awaySend("level", awLvl, `Sent: gear ${awLvl}.`), 900);
   };
   const awMode = () => awView || (awState && awState.mode) || "thermo";
-  const awCurLvl = () => (!awOn() && Date.now() - awLvlAt > 3000 ? 0 : awLvl ?? (awState && (awState.mode === "manual" ? awState.manualLevel : awState.level)) ?? 5);
+  const awCurLvl = () => (!awOn() && Date.now() - awLvlAt > 3000 ? 0 : awLvl ?? (awState && (awState.mode === "manual" ? awState.manualLevel : awState.power === "running" ? awState.level : null)) ?? 5);
   $("awMinus").onclick = () => (awMode() === "manual" ? setAwGear(awCurLvl() - 1) : bumpAway(-1));
   $("awPlus").onclick = () => (awMode() === "manual" ? setAwGear(awCurLvl() + 1) : bumpAway(1));
   (() => {
