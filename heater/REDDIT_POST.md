@@ -24,7 +24,7 @@ I have a Hcalory TB2S and kept wishing the app did a few things better, so I bui
 - **Fuel gauge.** A classic E–F gauge (tap it to enter the exact amount), plus **hours left at each power level**.
 - **Control from anywhere.** Leave an old phone or iPad by the heater as a "home gateway", then start, stop, change temp, power level or fan from your phone. Protected by a PIN with lockout.
 - **Govee thermometer as the room sensor** (optional), so it heats to the temp where you actually sit.
-- **Fan only** (no heat), **fault codes in plain English** with Try again / Reset, **battery guard**, and a **status bar** that shows on/off, level and fuel at a glance.
+- **Fan only** (no heat), **fault codes in plain English** with Try again / Reset, **battery guard**, and a **dial** that shows the running gear, room and outside temps, fuel and a clock at a glance.
 
 **How it works**
 

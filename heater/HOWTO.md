@@ -17,7 +17,7 @@ It isn't made by or affiliated with Hcalory.
 
 - **Clean shutdown.** When you tap Turn off, you pick a **1, 5, 10 or 20 minute** burn-off at full power (or Off now). It then shuts down, and the heater still does its own safe cool-down.
 - **One-dial thermostat.** It runs at full power while the room is cold, eases down as it gets close, then holds at a low level (2 by default) instead of cycling on and off.
-- **Three temperature buttons plus one Custom** (Sleep, Comfort, Boost). Tap to use, tap again to change. Each button can have its own power levels and clean-burn length.
+- **Three temperature buttons plus one Custom** (Sleep, Comfort, Boost). Tap to use, tap again to change. Each button can have its own gears and clean-burn length.
 - **Dial at a glance:** a clock under the Ember name, room and outside temperatures inside the dial, a gear icon at the running gear (red marks up to it), a small yellow E–F fuel gauge with hours left, and a dimmed dial when off.
 - **Fuel gauge.** A classic E–F gauge. Tap it to enter exactly how much fuel is in the tank, and the hours left at every power level update to match.
 - **Govee thermometer as the room gauge** (optional), so it heats to the temperature where you sit.
@@ -98,7 +98,7 @@ Leave an old phone or iPad next to the heater as the **home gateway**. You can t
 A connection strip at the top shows **Internet → Home app → Heater**: green means connected, amber means connecting, red means not connected, with a line saying what to check.
 - **Start:** one tap. An **Undo** button shows for 15 seconds in case you tapped it by mistake.
 - **Thermostat:** pick a temperature or a preset button.
-- **Power level:** tap levels 1–10 to set the speed directly.
+- **Gear Power:** switch the dial to Gear Power and pick a gear 1–10 directly. It shows 0 while the heater is off. The remote screen matches the main app.
 - **Shut down:** pick a **1, 5, 10 or 20 min** burn-off at full power, and then it turns off.
 - **Off now:** turns off right away. It also works during a clean shutdown.
 - **Fan only:** runs the blower with no heat and no fuel. Tap the bars to set the fan speed (1–10). Tap the button again to stop it.
@@ -173,7 +173,7 @@ Commands go through the same path as away control, so the home device carries th
 
 <p>
 <img src="docs/04-tuner.png" width="240" alt="Manual tune: temperature, heat-up level, ease-down point, hold level and burn-off">
-<img src="docs/05-fuel.png" width="300" alt="Fuel bars, one per gallon, and hours left at each level">
+<img src="docs/05-fuel.png" width="300" alt="Fuel gauge, tank size and hours left at each level">
 <img src="docs/08-schedule.png" width="260" alt="Schedule with Morning, Midday and Evening windows">
 </p>
 
@@ -190,7 +190,7 @@ Commands go through the same path as away control, so the home device carries th
 ## Good to know
 
 - **Keep the app open and your screen unlocked** during a clean shutdown or a scheduled start. On iPhone, set **Settings → Display & Brightness → Auto-Lock → Never** while you're using the heater.
-- **Changing the level on the heater or remote:** Ember sees the change within about 3 seconds. In **Thermostat** mode Ember takes back control within about 45 seconds, so switch to the **Power level** tab if you want to adjust by hand.
+- **Changing the level on the heater or remote:** Ember sees the change within about 3 seconds. In **Thermostat** mode Ember takes back control within about 45 seconds, so switch the dial to **Gear Power** if you want to adjust by hand.
 - **Govee over Wi-Fi updates every few minutes**, because the thermometer only reports to Govee every few minutes. Bluetooth updates every few seconds.
 - **Fuel is an estimate.** The heater doesn't report fuel, so Ember calculates it from the power level. Tap the gauge (or Filled up) when you refill.
 
