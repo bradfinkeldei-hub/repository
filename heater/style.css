@@ -693,7 +693,7 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 
 /* Tiny fuel dial, top-right of the thermostat */
 .d-fuel .df-track { fill: none; stroke: var(--surface-2); stroke-width: 4; stroke-linecap: round; }
-.d-fuel .df-bar { fill: none; stroke: #f39a3b; stroke-width: 4; stroke-linecap: round; }
+.d-fuel .df-bar { fill: none; stroke: #f5c400; stroke-width: 4; stroke-linecap: round; }
 .d-fuel .df-needle { stroke: var(--text); stroke-width: 1.6; stroke-linecap: round; }
 .d-fuel .df-hub { fill: var(--text); }
 .d-fuel .df-ef { font: 700 9px Inter, -apple-system, sans-serif; fill: var(--muted); text-anchor: middle; }
@@ -741,3 +741,5 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 .brand-wrap .brand { flex: none; }
 .clock { font: 300 32px/1 Inter, -apple-system, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
 .clock small { font-size: 12px; font-weight: 600; letter-spacing: .06em; margin-left: 6px; color: var(--muted); }
+/* Start heating: muted button, orange-red words */
+#btnPower:not(.off), #awPower:not(.off) { background: var(--surface-2); color: #ff4a1c; font-weight: 600; box-shadow: none; border: 1px solid rgba(255, 74, 28, .35); }
