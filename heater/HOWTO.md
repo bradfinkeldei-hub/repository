@@ -164,6 +164,7 @@ Commands go through the same path as away control, so the home device carries th
 | **Thermostat** | Drag the dial or use −/+. It runs at full power until it's close, eases down, then holds at a low level. Tap **How it heats** for the details. |
 | **Buttons** | Sleep, Comfort, Boost and one Custom. Tap to use; tap again to change its temperature, levels and burn-off. |
 | **Gear Power** | Pick a fixed gear 1–10 instead of the thermostat. Shows 0 when the heater is off. |
+| **Start-up stages** | Right after you start it, a strip under the dial shows **Glow plug → Igniting → Heating** with a timer, on the main and remote apps. Lighting usually takes 1–3 minutes. |
 | **Turn off** | Choose a 1, 5, 10 or 20 min burn-off at full power, or Off now. |
 | **Fan only** | When the heater is off, run just the blower (no heat, no fuel). New in v1.24: if it doesn't work on your heater, send the log. |
 | **Fuel** | A classic E–F gauge. Tap it to enter a custom amount and your **tank size** (any size, e.g. 10 gal), or tap **Filled up**. Shows hours left at every level, worked out from the amount you set. |

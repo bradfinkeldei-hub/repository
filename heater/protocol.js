@@ -123,6 +123,7 @@
         proto: "B",
         raw: hex(x),
         power: B_STATE[state] || (state & 0x80 ? "running" : "off"),
+        step: B_STATE[state] === "starting" ? state & 0x0f : null, // 0 on · 1 glow plug · 3+ igniting
         mode: modeByte === 1 ? "thermostat" : "gear",
         level: modeByte === 1 ? null : setting,
         setpoint: modeByte === 1 ? setting : null,
@@ -220,6 +221,7 @@
       // 80 → 81 → 83 → 85 over the first ~1–2 minutes. During ignition the level byte
       // reads 10 (the ignition setting), so no level is reported until it's burning.
       s.power = state === 0x4 ? "cooling" : state === 0xc ? "fan" : state === 0x8 ? (step >= 5 ? "running" : "starting") : "off";
+      s.step = s.power === "starting" ? step : null; // 0 on · 1 glow plug heating · 3 igniting
       if (s.power === "running" || s.power === "fan") {
         if (mode === 1) s.setpoint = value; else if (mode === 2 || mode === 3) s.level = value; // mode 3 = fan speed
       }
@@ -314,7 +316,7 @@
     }
     tick(sec) {
       const dt = sec * this.speed;
-      if (this.state === 8 && this.step === 3 && (this.timer -= dt) <= 0) this.step = 5;
+      if (this.state === 8 && this.step < 5) { this.timer -= dt; this.step = this.timer <= 0 ? 5 : this.timer <= 18 ? 3 : 1; }
       if (this.state === 4 && (this.timer -= dt) <= 0) { this.state = 0; this.step = 0; }
       const out = this.output;
       this.room += ((out ? 10 + out * 2 : 8) - this.room) * Math.min(1, 0.004 * dt);
@@ -337,7 +339,7 @@
       if (cmd === 0x0e04) {
         const v = p[8];
         if (this.fault) { if (v === 1) { this.fault = 0; this.state = 0; this.step = 0; } return; } // off clears a fault
-        if (v === 2 && (this.state === 0 || this.state === 4)) { this.state = 8; this.step = 3; this.timer = 30; }
+        if (v === 2 && (this.state === 0 || this.state === 4)) { this.state = 8; this.step = 1; this.timer = 30; }
         else if (v === 1 && this.state === 8) { this.state = 4; this.step = 0; this.timer = 120; }
         else if (v === 1 && this.state === 0xc) { this.state = 0; this.step = 0; }
         else if (v === 8 && this.state === 0) { this.state = 0xc; this.step = 1; }

@@ -38,6 +38,7 @@ and `CACHE` in `sw.js`, then run `./release.sh` to build `ember-heater-vX.Y.zip`
 
 | Version | Changes |
 | --- | --- |
+| v1.99 | Start-up stages: Glow plug → Igniting → Heating strip with a timer under the dial while the heater lights (main and remote apps). Fixes the remote start tracker that never showed. |
 | v1.98 | Fuel gauge is yellow. Start heating button is muted with orange-red words (main and remote apps). |
 | v1.97 | Remote no longer shows the heater's ignition level (e.g. 10) while igniting; it shows your chosen gear until the heater is heating. |
 | v1.96 | Clock is smaller and only on the main app. |

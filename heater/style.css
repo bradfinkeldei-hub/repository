@@ -743,3 +743,6 @@ html.sheet-page .overlay.as-page .sheet-head { position: sticky; top: 0; z-index
 .clock small { font-size: 12px; font-weight: 600; letter-spacing: .06em; margin-left: 6px; color: var(--muted); }
 /* Start heating: muted button, orange-red words */
 #btnPower:not(.off), #awPower:not(.off) { background: var(--surface-2); color: #ff4a1c; font-weight: 600; box-shadow: none; border: 1px solid rgba(255, 74, 28, .35); }
+/* Start-up stages under the dial */
+.conn.ign { margin: 6px 0 10px; }
+.conn.ign .conn-text { text-align: center; margin: 8px 0 0; font-size: 13.5px; }

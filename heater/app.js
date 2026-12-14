@@ -1,7 +1,7 @@
 /* Ember – app logic. Plain JS, no build step. */
 (() => {
   "use strict";
-  const VERSION = "1.98"; // bump with every release (also sw.js CACHE)
+  const VERSION = "1.99"; // bump with every release (also sw.js CACHE)
   const P = window.EmberProtocol;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -597,6 +597,28 @@
 const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
   const steps = (el, list) => { el.replaceChildren(...(list || []).map((t) => Object.assign(document.createElement("li"), { textContent: t }))); };
   let faultLogged = "", lastPower = null;
+  /* ----- Start-up stages (main and remote): Glow plug → Igniting → Heating ----- */
+  let ignAt = 0, heatAt = 0;
+  const igMmss = (ms) => { const x = Math.max(0, Math.round(ms / 1000)); return Math.floor(x / 60) + ":" + String(x % 60).padStart(2, "0"); };
+  function renderIgn(pre, power, step, since, lit) {
+    const g = (k) => $(pre ? pre + "Ign" + k : "ign" + k), box = g("");
+    if (!box) return;
+    const starting = power === "starting", done = power === "running" && lit && Date.now() - lit < 20000;
+    box.hidden = !(starting || done); if (box.hidden) return;
+    const st = step == null ? 1 : step, fire = st >= 3, t = since ? igMmss(Date.now() - since) : "";
+    g("Glow").dataset.st = starting && !fire ? "wait" : "ok";
+    g("Fire").dataset.st = !starting ? "ok" : fire ? "wait" : "idle";
+    g("Heat").dataset.st = done ? "ok" : "idle";
+    box.dataset.st = done ? "ok" : "wait";
+    g("Text").textContent = done ? `Heating ✓${since ? " Lit in " + igMmss(lit - since) + "." : ""}`
+      : st === 0 ? `Starting up… ${t}` : !fire ? `Glow plug heating… ${t} · lights in 1–3 min` : `Igniting the fuel… ${t} · almost there`;
+  }
+  setInterval(() => {
+    const s = heater && heater.status;
+    if (s) renderIgn("", s.power, s.step, ignAt, heatAt);
+    if (awState) renderAwIgn();
+  }, 1000);
+
   function onStatus(s) {
     // Started without Ember asking? (the heater's own timer or thermostat, its remote, or its control panel)
     if (s && lastPower && (lastPower === "off" || lastPower === "cooling") && (s.power === "starting" || s.power === "running") && heater && ((heater.stopAt || 0) > (heater.startAt || 0) || Date.now() - (heater.startAt || 0) > 120000)) {
@@ -605,12 +627,18 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
       setTimeout(() => sendDiag("unexpected start"), 4000);
     }
     if (s && lastPower !== s.power) log(`· heater: ${lastPower || "?"} → ${s.power}${s.level != null ? " (level " + s.level + ")" : ""}`);
+    if (s) {
+      if (s.power === "starting" && !ignAt) { ignAt = Date.now(); heatAt = 0; }
+      if (s.power === "running" && lastPower === "starting") heatAt = Date.now();
+      if (s.power !== "starting" && s.power !== "running") { ignAt = 0; heatAt = 0; }
+    }
     if (s) lastPower = s.power;
     if (s && s.power === "error" && s.raw !== faultLogged) { faultLogged = s.raw; log("· fault frame (code " + (s.fault || "?") + "): " + s.raw); setTimeout(() => sendDiag("fault"), 3000); }
     if (clean) renderClean();
     account(s);
     batteryGuard(s);
     render();
+    renderIgn("", s && s.power, s && s.step, ignAt, heatAt);
   }
 
   const maxLevel = () => (heater && heater.proto && heater.proto.maxLevel) || 10;
@@ -2109,7 +2137,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     const left = Math.max(0, S.tankGal * GAL - stats.sinceFillL);
     return {
       v: 1, at: Date.now(), connected: !!(heater && heater.proto && !reconnecting), reconnecting: !!reconnecting, name: link ? link.name : null,
-      power: s ? s.power : null, level: s && (s.power === "running" || s.power === "fan") ? s.level : null, setpoint: s ? s.setpoint : null, max: maxLevel(),
+      power: s ? s.power : null, step: s && s.power === "starting" ? (s.step ?? null) : null, ignAt: ignAt || null, heatAt: heatAt || null, level: s && (s.power === "running" || s.power === "fan") ? s.level : null, setpoint: s ? s.setpoint : null, max: maxLevel(),
       fault: s ? s.fault : null, volts: s ? s.volts : null,
       noRetry: coFault(s),
       ...(() => {
@@ -2455,20 +2483,21 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     awStart = { at: Date.now(), sent: false, doneAt: 0 };
     clearInterval(awTrackTimer); awTrackTimer = setInterval(renderTrack, 1000); renderTrack();
   }
-  function trackEnd() { awStart = null; clearInterval(awTrackTimer); $("awTrack").hidden = true; }
+  function trackEnd() { awStart = null; clearInterval(awTrackTimer); $("awStartTrack").hidden = true; }
   function renderTrack() {
-    if (!awStart) { $("awTrack").hidden = true; return; }
+    if (!awStart) { $("awStartTrack").hidden = true; return; }
     const st = awState || {}, t = Date.now() - awStart.at;
     const home = awStart.sent && (st.serverAt || 0) > awStart.at;
     const ign = home && (st.power === "starting" || st.power === "running");
     const heat = home && st.power === "running";
     const fault = home && st.power === "error";
+    if (ign && !fault) { trackEnd(); renderAwIgn(); return; } // the start-up stages take over
     const set = (id, v) => ($(id).dataset.st = v);
     set("tkSent", awStart.sent ? "ok" : "wait");
     set("tkHome", home ? "ok" : awStart.sent ? "wait" : "idle");
     set("tkIgnite", fault ? "bad" : ign ? "ok" : home ? "wait" : "idle");
     set("tkHeat", fault ? "bad" : heat ? "ok" : ign ? "wait" : "idle");
-    $("awTrack").dataset.st = heat ? "ok" : fault ? "bad" : "wait";
+    $("awStartTrack").dataset.st = heat ? "ok" : fault ? "bad" : "wait";
     let text;
     if (!awStart.sent) text = "Sending to your home app…";
     else if (fault) text = "The heater reported a fault: " + (st.faultTitle || "see above") + ".";
@@ -2478,7 +2507,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     else text = t > 90000 ? `Still waiting for the home app (${mmss(t)}). Check the device at home is awake with Ember open.` : `Sent. Waiting for the home app to pick it up… ${mmss(t)}`;
     if (!heat && !fault && t > 5 * 60000) text = `It's taking longer than usual (${mmss(t)}). Check the heater and the home app.`;
     $("tkText").textContent = text;
-    $("awTrack").hidden = false;
+    $("awStartTrack").hidden = false;
     if ((awStart.doneAt && Date.now() - awStart.doneAt > 20000) || (fault && t > 60000)) trackEnd();
   }
   /* ----- Schedule on the away screen: see it and change it ----- */
@@ -2555,6 +2584,16 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     const lvlNow = awLvl ?? (st.mode === "manual" ? (st.power === "running" && st.level != null ? st.level : st.manualLevel) : on ? st.level : null) ?? 1;
     paintDial("aw", { mode: view, temp: awTarget ?? show(st.targetC), level: lvlNow, max, roomC: st.roomC, outC: st.outC ?? awOut.c, on, heatLevel: st.power === "running" ? st.level : null, setting: true });
   }
+  // Remote: use the home app's times; if the home app is older, time it here.
+  const awIg = { at: 0, lit: 0, last: null };
+  function renderAwIgn() {
+    const st = awState; if (!st) return;
+    if (st.power === "starting" && !awIg.at) { awIg.at = Date.now(); awIg.lit = 0; }
+    if (st.power === "running" && awIg.last === "starting") awIg.lit = Date.now();
+    if (st.power !== "starting" && st.power !== "running") { awIg.at = 0; awIg.lit = 0; }
+    awIg.last = st.power;
+    renderIgn("aw", st.power, st.step, st.ignAt || awIg.at, st.heatAt || awIg.lit);
+  }
   function renderAway() {
     const st = awState;
     if (!st) { $("awState").textContent = "Home device hasn't reported yet"; return; }
@@ -2602,6 +2641,7 @@ const fcode = (n) => (n ? "E-" + String(n).padStart(2, "0") : "E-?");
     if (st.outC == null && ol && Date.now() - awOut.at > 15 * 60000) { awOut.at = Date.now(); weatherAt(ol.lat, ol.lon).then((c) => { if (c != null) { awOut.c = c; renderAway(); } }); }
     const outC = st.outC ?? awOut.c;
     paintDial("aw", { mode: view, temp: awTarget ?? show(st.targetC), level: lvlNow, max, roomC: st.roomC, outC, on, heatLevel: st.power === "running" ? st.level : null, setting: (awTarget != null && !!awTargetTimer) || (awLvl != null && Date.now() - awLvlAt < 3000) });
+    renderAwIgn();
     $("awLine").textContent = (st.x && st.x.line) || ""; $("awTeach").textContent = (st.x && st.x.teach) || "";
     $("awPresets").hidden = view !== "thermo";
 
