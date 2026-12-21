@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Polish — Prompt Library & Improver",
+  "short_name": "Polish",
+  "version": "1.0.0",
+  "description": "Save your best prompts, insert them anywhere, and improve any prompt in one click.",
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": { "default_popup": "popup.html", "default_title": "Polish" },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["storage", "contextMenus"],
+  "host_permissions": ["https://api.anthropic.com/*"],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "commands": {
+    "improve": { "suggested_key": { "default": "Alt+Shift+I" }, "description": "Improve the prompt in the focused box" },
+    "library": { "suggested_key": { "default": "Alt+Shift+P" }, "description": "Open your prompt library" }
+  }
+}

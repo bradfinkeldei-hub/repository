@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  *{box-sizing:border-box;margin:0}
+  body{width:360px;font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;background:#16141f;color:#f3ecdf;font-size:13px}
+  header{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid rgba(255,255,255,.07)}
+  header img{width:26px;height:26px}
+  h1{font-size:15px;font-weight:650;letter-spacing:.01em}
+  header span{margin-left:auto;font-size:11px;color:#a9a3b6}
+  nav{display:flex;padding:0 12px;border-bottom:1px solid rgba(255,255,255,.07)}
+  nav button{all:unset;cursor:pointer;padding:10px 8px;margin-right:8px;color:#a9a3b6;font-weight:500;border-bottom:2px solid transparent}
+  nav button.on{color:#f3ecdf;border-color:#e8c882}
+  section{display:none;padding:14px 18px 18px}
+  section.on{display:block}
+  label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#a9a3b6;margin:12px 0 6px}
+  label:first-child{margin-top:0}
+  input,textarea,select{width:100%;background:#1f1c2b;color:#f3ecdf;border:1px solid rgba(255,255,255,.08);border-radius:9px;padding:9px 11px;font:inherit;outline:none}
+  input:focus,textarea:focus,select:focus{border-color:rgba(232,200,130,.5)}
+  textarea{resize:vertical;min-height:90px}
+  .btn{all:unset;cursor:pointer;display:inline-block;background:linear-gradient(180deg,#ecd29a,#d9b46c);color:#1b1726;font-weight:650;padding:8px 14px;border-radius:9px;margin-top:12px}
+  .ghost{all:unset;cursor:pointer;color:#a9a3b6;font-size:12px;margin:12px 0 0 10px}
+  .hint{font-size:11.5px;color:#a9a3b6;margin-top:8px;line-height:1.5}
+  .hint a{color:#e8c882}
+  .ok{color:#9fd8a6}
+  .item{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.05);display:flex;gap:8px;align-items:flex-start}
+  .item div{flex:1;min-width:0;cursor:pointer}
+  .t{font-weight:600}
+  .p{font-size:11.5px;color:#a9a3b6;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .x{all:unset;cursor:pointer;color:#6f6880;padding:2px 4px}
+  .x:hover{color:#ff8f8f}
+  #list{max-height:260px;overflow:auto;margin-top:6px}
+  .empty{color:#a9a3b6;padding:14px 0;text-align:center}
+  kbd{background:#1f1c2b;border:1px solid rgba(255,255,255,.1);border-radius:5px;padding:1px 5px;font-size:11px}
+</style>
+</head>
+<body>
+  <header><img src="icons/icon48.png" alt="" /><h1>Polish</h1><span><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd> improve</span></header>
+  <nav><button data-tab="lib" class="on">Library</button><button data-tab="new">New prompt</button><button data-tab="set">Settings</button></nav>
+
+  <section id="lib" class="on">
+    <input id="q" placeholder="Search your prompts…" />
+    <div id="list"></div>
+  </section>
+
+  <section id="new">
+    <input type="hidden" id="editId" />
+    <label>Title</label><input id="title" placeholder="e.g. Code review checklist" />
+    <label>Prompt</label><textarea id="text" placeholder="Write the prompt. Use {{placeholders}} for parts you'll fill in."></textarea>
+    <button class="btn" id="saveP">Save prompt</button><button class="ghost" id="cancel">Clear</button>
+  </section>
+
+  <section id="set">
+    <label>Claude API key</label>
+    <input id="key" type="password" placeholder="sk-ant-…" autocomplete="off" />
+    <p class="hint">Stored only in your browser. Get one at <a href="https://platform.claude.com" target="_blank">platform.claude.com</a>.</p>
+    <label>Improve style</label>
+    <select id="style">
+      <option value="concise">Concise — tight and clear</option>
+      <option value="detailed">Detailed — add context and output format</option>
+      <option value="structured">Structured — role, task, constraints, format</option>
+    </select>
+    <button class="btn" id="saveS">Save settings</button> <span id="savedMsg" class="ok"></span>
+    <p class="hint">Shortcuts: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd> improve · <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> library. Change them at chrome://extensions/shortcuts.</p>
+  </section>
+
+  <script src="popup.js"></script>
+</body>
+</html>
