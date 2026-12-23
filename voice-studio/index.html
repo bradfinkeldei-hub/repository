@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Studio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23183a37'/%3E%3Cpath d='M9 13v6M16 8v16M23 12v8' stroke='%23f4f5f2' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#eceeeb;--card:#fbfcfa;--ink:#15201e;--soft:#5a6865;--line:#d5dad6;--accent:#183a37;--on:#f4f5f2;--wave:#2f6f66;--bad:#a2352b;--shadow:0 1px 2px #15201e0a,0 18px 40px -20px #15201e2e;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1514;--card:#182120;--ink:#edf1ee;--soft:#9caaa6;--line:#2b3735;--accent:#bfe0d5;--on:#10201d;--wave:#7cc0b0;--bad:#f09a8f;--shadow:0 18px 40px -20px #000a;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Avenir Next",Avenir,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:680px;margin:0 auto;padding:56px 20px 96px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:28px}
+h1{font-size:30px;line-height:1.15;letter-spacing:-.025em;font-weight:600;margin:0}
+h2{font-size:18px;font-weight:600;letter-spacing:-.01em;margin:0 0 14px}
+#engine{color:var(--soft);font-size:14px;text-align:right}
+section{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:26px;margin-bottom:18px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--wave);outline-offset:3px}
+.drop{display:flex;flex-direction:column;align-items:center;width:100%;padding:40px 20px;border-radius:14px;border:1.5px dashed var(--line);transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--wave);background:color-mix(in srgb,var(--wave) 7%,transparent)}
+.drop strong{font-size:18px;font-weight:600;margin-top:14px}
+.drop span,.hint{color:var(--soft);font-size:14px}
+.drop svg{color:var(--wave)}
+.primary{background:var(--accent);color:var(--on);border-radius:12px;min-height:48px;padding:0 26px;font-weight:600;transition:opacity .15s,transform .1s}
+.primary:active{transform:scale(.985)}
+.primary:disabled{opacity:.4;cursor:default;transform:none}
+.quiet{color:var(--soft);font-size:14px;min-height:44px;padding:0 8px;border-radius:8px;text-decoration:none;display:inline-flex;align-items:center}
+.quiet:hover{color:var(--ink)}
+label.field{display:block;font-size:14px;color:var(--soft);margin-bottom:18px}
+input[type=text],textarea{display:block;width:100%;margin-top:6px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:16px}
+textarea{min-height:140px;resize:vertical;line-height:1.55}
+.check{display:flex;gap:12px;align-items:flex-start;margin-bottom:22px;cursor:pointer}
+.check input,input[type=range]{accent-color:var(--wave)}
+.check input{width:20px;height:20px;margin:2px 0 0;flex:none}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.filename{font-weight:600;overflow-wrap:anywhere;margin:0 0 18px}
+.voices{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:20px}
+.voice{position:relative;border:1.5px solid var(--line);border-radius:14px}
+.voice.on{border-color:var(--wave);background:color-mix(in srgb,var(--wave) 8%,transparent)}
+.pick{display:block;width:100%;padding:14px 14px 0;text-align:left;border-radius:14px}
+.pick b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wave{display:block;width:100%;height:34px;margin-top:8px;color:var(--line)}
+.on .wave{color:var(--wave)}
+.voice .row{padding:0 6px;justify-content:space-between}
+.slider{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;font-size:14px;color:var(--soft);margin:18px 0 22px}
+input[type=range]{width:100%;height:28px}
+.end{justify-content:space-between}
+.clip{padding:18px 0;border-top:1px solid var(--line)}
+.clip:first-of-type{border:0;padding-top:0}
+.clip p{margin:0 0 4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.clip audio{width:100%;height:42px;margin-top:10px;display:block}
+.clip .row{margin:0 -8px -10px}
+.clip .row .hint{padding-left:8px}
+.bar{height:4px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;background:var(--wave);border-radius:4px;transition:width .6s}
+.error{color:var(--bad);font-size:15px;margin:14px 0 0}
+@media (max-width:480px){main{padding-top:32px}section{padding:20px}#engine{max-width:150px}.voices{grid-template-columns:1fr 1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Voice Studio</h1><div id="engine" role="status"></div></header>
+
+  <section id="add" aria-label="Add a voice">
+    <button class="drop" id="drop" type="button">
+      <svg width="64" height="36" viewBox="0 0 64 36" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M4 15v6M13 9v18M22 13v10M31 3v30M40 11v14M49 7v22M58 15v6"/></svg>
+      <strong>Drop in a voice recording</strong>
+      <span>or click to choose a file. 15 to 30 seconds of clear speech is best.</span>
+    </button>
+    <input type="file" id="file" accept="audio/*,video/*,.m4a,.mp3,.wav,.ogg,.opus,.flac,.aac" hidden>
+    <form id="details" hidden>
+      <p class="filename" id="filename"></p>
+      <label class="field">Voice name<input type="text" id="name" maxlength="60" required autocomplete="off"></label>
+      <label class="check"><input type="checkbox" id="consent" required><span>This is my voice, or I have the speaker's permission to clone it.</span></label>
+      <div class="row"><button class="primary" id="create">Create voice</button><button class="quiet" type="button" id="cancel">Cancel</button></div>
+    </form>
+    <p class="error" id="addError" role="alert" hidden></p>
+  </section>
+
+  <section id="say" hidden>
+    <h2>Make it speak</h2>
+    <div class="voices" id="voices"></div>
+    <label class="field" style="margin:0">What should it say?<textarea id="text" maxlength="5000" placeholder="Type or paste your words here"></textarea></label>
+    <label class="slider"><span>Calm</span><input type="range" id="energy" min="0.25" max="1" step="0.05" value="0.5" aria-label="Delivery, from calm to expressive"><span>Expressive</span></label>
+    <div class="row end"><button class="primary" id="speak" type="button">Generate speech</button><span class="hint" id="count"></span></div>
+    <p class="error" id="sayError" role="alert" hidden></p>
+  </section>
+
+  <section id="results" hidden><h2>Your clips</h2><div id="clips"></div></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+let chosen = null, voice = null, state = { voices: [], clips: [] }, timer, sample = new Audio(), playing = null;
+
+async function api(path, options) {
+  let res;
+  try { res = await fetch(path, options); }
+  catch { throw new Error("Voice Studio isn't running. Start it again, then retry."); }
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(typeof body.detail === "string" ? body.detail : "Something went wrong. Please try again.");
+  return body;
+}
+function fail(id, message) { $(id).textContent = message || ""; $(id).hidden = !message; }
+
+// Add a voice
+function choose(file) {
+  if (!file) return;
+  chosen = file; fail("addError");
+  $("filename").textContent = file.name;
+  $("name").value = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").slice(0, 60);
+  $("consent").checked = false;
+  $("drop").hidden = true; $("details").hidden = false; $("name").select();
+}
+function resetAdd() { chosen = null; $("file").value = ""; $("details").hidden = true; $("drop").hidden = false; fail("addError"); }
+$("drop").onclick = () => $("file").click();
+$("file").onchange = e => choose(e.target.files[0]);
+$("cancel").onclick = resetAdd;
+addEventListener("dragover", e => { e.preventDefault(); $("drop").classList.add("over"); });
+addEventListener("dragleave", e => { if (!e.relatedTarget) $("drop").classList.remove("over"); });
+addEventListener("drop", e => { e.preventDefault(); $("drop").classList.remove("over"); if (!$("create").disabled) choose(e.dataTransfer.files[0]); });
+$("details").onsubmit = async e => {
+  e.preventDefault(); fail("addError");
+  const form = new FormData();
+  form.append("file", chosen); form.append("name", $("name").value); form.append("consent", $("consent").checked);
+  $("create").disabled = $("cancel").disabled = true; $("create").textContent = "Creating…";
+  try { voice = (await api("/api/voices", { method: "POST", body: form })).id; resetAdd(); await refresh(); $("text").focus(); }
+  catch (err) { fail("addError", err.message); }
+  $("create").disabled = $("cancel").disabled = false; $("create").textContent = "Create voice";
+};
+
+// Speak
+function count() { const n = $("text").value.length; $("count").textContent = n ? `${n.toLocaleString()} of 5,000` : ""; $("speak").disabled = !$("text").value.trim() || !voice; }
+$("text").oninput = count;
+$("speak").onclick = async () => {
+  fail("sayError"); $("speak").disabled = true;
+  try {
+    await api("/api/clips", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voice_id: voice, text: $("text").value, energy: +$("energy").value }) });
+    await refresh(); $("results").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "nearest" });
+  } catch (err) { fail("sayError", err.message); }
+  count();
+};
+async function remove(path, question, errorId) {
+  if (!confirm(question)) return;
+  try { await api(path, { method: "DELETE" }); await refresh(); } catch (err) { fail(errorId, err.message); }
+}
+
+// Draw
+function wave(levels) {
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
+  svg.setAttribute("viewBox", "0 0 192 34"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("class", "wave"); svg.setAttribute("aria-hidden", "true");
+  let d = ""; for (let i = 0; i < levels.length; i += 2) { const h = Math.max(1, Math.max(levels[i], levels[i + 1] || 0) * 15); d += `M${i * 2 + 2} ${17 - h}V${17 + h}`; }
+  path.setAttribute("d", d); path.setAttribute("stroke", "currentColor"); path.setAttribute("stroke-width", "2"); path.setAttribute("stroke-linecap", "round");
+  svg.append(path); return svg;
+}
+function drawVoices() {
+  $("voices").replaceChildren(...state.voices.map(v => {
+    const pick = el("button", { type: "button", className: "pick", onclick: () => { voice = v.id; drawVoices(); count(); } }, el("b", { textContent: v.name, title: v.name }), wave(v.peaks));
+    pick.setAttribute("aria-pressed", v.id === voice);
+    const play = el("button", { type: "button", className: "quiet", textContent: playing === v.id ? "Stop" : "Play", onclick: () => {
+      sample.pause();
+      if (playing === v.id) playing = null; else { playing = v.id; sample.src = `/api/voices/${v.id}/audio`; sample.play().catch(() => {}); }
+      drawVoices();
+    } });
+    const del = el("button", { type: "button", className: "quiet", textContent: "Delete", onclick: () => {
+      if (playing === v.id) { sample.pause(); playing = null; }
+      remove(`/api/voices/${v.id}`, `Delete the voice "${v.name}"?`, "sayError");
+    } });
+    del.setAttribute("aria-label", `Delete ${v.name}`);
+    return el("div", { className: "voice" + (v.id === voice ? " on" : "") }, pick, el("div", { className: "row" }, play, del));
+  }));
+}
+sample.onended = () => { playing = null; drawVoices(); };
+
+function drawClip(c) {
+  const node = el("div", { className: "clip" }, el("p", { textContent: c.text }), el("div", { className: "hint", textContent: c.voice }));
+  const del = el("button", { type: "button", className: "quiet", textContent: c.state === "ready" || c.state === "failed" ? "Delete" : "Cancel", onclick: () => remove(`/api/clips/${c.id}`, c.state === "ready" ? "Delete this clip?" : "Remove this clip?", "sayError") });
+  if (c.state === "ready") {
+    const url = `/api/clips/${c.id}/audio`;
+    node.append(el("audio", { controls: true, src: url, preload: "metadata" }), el("div", { className: "row" }, el("a", { className: "quiet", href: url, download: `${c.voice}.mp3`, textContent: "Download MP3" }), del));
+  } else if (c.state === "failed") {
+    node.append(el("p", { className: "error", textContent: c.error }), el("div", { className: "row" }, del));
+  } else {
+    const fill = el("i"); fill.style.width = `${c.total ? Math.max(4, 100 * c.done / c.total) : 4}%`;
+    node.append(el("div", { className: "bar" }, fill), el("div", { className: "row end" }, el("span", { className: "hint", textContent: c.state === "waiting" ? "Waiting for the voice engine" : c.total > 1 ? `Speaking part ${Math.min(c.done + 1, c.total)} of ${c.total}` : "Speaking" }), del));
+  }
+  node.dataset.key = c.id; node.dataset.version = [c.state, c.done, c.total].join();
+  return node;
+}
+function drawClips() { // keep unchanged clips in place so playback isn't interrupted
+  const box = $("clips"), old = new Map([...box.children].map(n => [n.dataset.key, n])), keep = new Set(state.clips.map(c => c.id));
+  old.forEach((n, k) => { if (!keep.has(k)) n.remove(); });
+  state.clips.forEach((c, i) => {
+    let n = old.get(c.id);
+    if (!n || n.dataset.version !== [c.state, c.done, c.total].join()) { const fresh = drawClip(c); if (n) n.replaceWith(fresh); n = fresh; }
+    if (box.children[i] !== n) box.insertBefore(n, box.children[i] || null);
+  });
+}
+async function refresh() {
+  clearTimeout(timer);
+  let wait = 2000;
+  try {
+    const next = await api("/api/state"), changed = JSON.stringify(next.voices) !== JSON.stringify(state.voices);
+    state = next;
+    if (!state.voices.some(v => v.id === voice)) voice = state.voices[0]?.id || null;
+    if (changed) drawVoices();
+    $("say").hidden = !state.voices.length; $("results").hidden = !state.clips.length;
+    drawClips(); count();
+    $("engine").textContent = { loading: "Getting the voice engine ready. The first time takes a few minutes.", ready: "Ready", error: "Voice engine offline" }[state.engine];
+    if (state.engine === "ready" && !state.clips.some(c => c.state === "waiting" || c.state === "working")) wait = 10000;
+  } catch (err) { $("engine").textContent = "Not running"; }
+  clearTimeout(timer); timer = setTimeout(refresh, wait);
+}
+refresh();
+</script>
+</body>
+</html>
