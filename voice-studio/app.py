@@ -43,6 +43,7 @@ RATE = 24000
 MIN_SECONDS, MAX_SECONDS = 6, 30
 MAX_UPLOAD = 500 * 1024 * 1024
 MAX_TEXT = 5000
+IDLE_EXIT = int(os.environ.get("VOICE_STUDIO_IDLE_EXIT", "0"))  # seconds; 0 = never
 
 
 # ---------- audio ----------
@@ -124,7 +125,7 @@ class Engine:
     """Chatterbox by Resemble AI (MIT). Watermarks everything it makes."""
 
     def __init__(self):
-        self.status, self.model = "loading", None
+        self.status, self.model, self.device = "loading", None, None
 
     def load(self):
         if self.model:
@@ -134,13 +135,21 @@ class Engine:
             import torch
             from chatterbox.tts import ChatterboxTTS
 
-            device = ("cuda" if torch.cuda.is_available()
-                      else "mps" if torch.backends.mps.is_available() else "cpu")
-            self.model = ChatterboxTTS.from_pretrained(device=device)
+            self.device = self.device or (
+                "cuda" if torch.cuda.is_available()
+                else "mps" if torch.backends.mps.is_available() else "cpu")
+            self.model = ChatterboxTTS.from_pretrained(device=self.device)
             self.status = "ready"
         except Exception:
             self.status = "error"
             raise
+
+    def use_cpu(self) -> bool:
+        """Fall back from a Mac's graphics chip. True if there was something to change."""
+        if self.device != "mps":
+            return False
+        self.model, self.device = None, "cpu"
+        return True
 
     def prepare(self, sample: Path, energy: float):
         self.model.prepare_conditionals(str(sample), exaggeration=energy)
@@ -160,7 +169,7 @@ def make_clip(clip: dict) -> None:
     engine.load()
     clip["state"] = "working"
     parts = split_text(clip["text"])
-    clip["total"] = len(parts)
+    clip.update(total=len(parts), done=0)
     engine.prepare(VOICES / clip["voice_id"] / "sample.wav", clip["energy"])
     audio = []
     for text, pause in parts:
@@ -186,7 +195,13 @@ def worker() -> None:
         if clip["id"] not in clips:
             continue
         try:
-            make_clip(clip)
+            try:
+                make_clip(clip)
+            except Exception:
+                if not engine.use_cpu():
+                    raise
+                traceback.print_exc()
+                make_clip(clip)
         except Exception:
             traceback.print_exc()
             clip["state"] = "failed"
@@ -194,6 +209,23 @@ def worker() -> None:
                 "The voice engine couldn't load. Check your internet connection and try again."
                 if engine.status == "error" else "That didn't work. Please try again."
             )
+
+
+last_seen = time.monotonic()
+
+
+def stop() -> None:
+    os._exit(0)  # the engine thread can't be interrupted; files are written atomically
+
+
+def stop_when_idle() -> None:
+    """Free the memory once the page has been closed for a while."""
+    while True:
+        time.sleep(min(30, IDLE_EXIT))
+        busy = engine.status == "loading" or any(
+            c["state"] in ("waiting", "working") for c in list(clips.values()))
+        if not busy and time.monotonic() - last_seen > IDLE_EXIT:
+            stop()
 
 
 # ---------- storage ----------
@@ -233,6 +265,8 @@ async def lifespan(_: FastAPI):
     VOICES.mkdir(parents=True, exist_ok=True)
     CLIPS.mkdir(parents=True, exist_ok=True)
     threading.Thread(target=worker, daemon=True).start()
+    if IDLE_EXIT:
+        threading.Thread(target=stop_when_idle, daemon=True).start()
     yield
 
 
@@ -258,6 +292,8 @@ def home():
 
 @app.get("/api/state")
 def state():
+    global last_seen
+    last_seen = time.monotonic()
     waiting = sorted(list(clips.values()), key=lambda c: c["created"], reverse=True)
     return {
         "engine": engine.status,
@@ -337,10 +373,17 @@ def delete_clip(clip_id: str):
     return {"ok": True}
 
 
+@app.post("/api/quit")
+def quit_app():
+    threading.Timer(0.5, stop).start()
+    return {"ok": True}
+
+
 if __name__ == "__main__":
     import uvicorn
 
     url = f"http://localhost:{PORT}"
     print(f"\n  Voice Studio is opening at {url}\n  Keep this window open while you use it.\n")
-    threading.Timer(1.5, webbrowser.open, [url]).start()
+    if not os.environ.get("VOICE_STUDIO_NO_BROWSER"):
+        threading.Timer(1.5, webbrowser.open, [url]).start()
     uvicorn.run(app, host="127.0.0.1", port=PORT, log_level="warning")

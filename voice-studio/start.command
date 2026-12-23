@@ -1,5 +1,5 @@
 #!/bin/bash
-# Double-click on Mac, or run ./start.command on Linux.
+# For Linux: run ./start.command. On a Mac, use the app instead (see README).
 cd "$(dirname "$0")" || exit 1
 export PATH="$HOME/.local/bin:$PATH"
 if ! command -v uv >/dev/null; then

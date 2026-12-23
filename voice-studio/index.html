@@ -92,6 +92,7 @@ input[type=range]{width:100%;height:28px}
   </section>
 
   <section id="results" hidden><h2>Your clips</h2><div id="clips"></div></section>
+  <button class="quiet" id="quit" type="button" style="display:flex;margin:0 auto">Quit Voice Studio</button>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -201,7 +202,16 @@ function drawClips() { // keep unchanged clips in place so playback isn't interr
     if (box.children[i] !== n) box.insertBefore(n, box.children[i] || null);
   });
 }
+$("quit").onclick = async () => {
+  if (state.clips.some(c => c.state === "waiting" || c.state === "working") && !confirm("A clip is still being made. Quit anyway?")) return;
+  try { await api("/api/quit", { method: "POST" }); } catch {}
+  clearTimeout(timer); stopped = true; sample.pause();
+  document.querySelectorAll("section").forEach(n => n.hidden = true);
+  $("quit").hidden = true; $("engine").textContent = "Closed. You can close this tab.";
+};
+let stopped = false;
 async function refresh() {
+  if (stopped) return;
   clearTimeout(timer);
   let wait = 2000;
   try {
@@ -214,7 +224,7 @@ async function refresh() {
     $("engine").textContent = { loading: "Getting the voice engine ready. The first time takes a few minutes.", ready: "Ready", error: "Voice engine offline" }[state.engine];
     if (state.engine === "ready" && !state.clips.some(c => c.state === "waiting" || c.state === "working")) wait = 10000;
   } catch (err) { $("engine").textContent = "Not running"; }
-  clearTimeout(timer); timer = setTimeout(refresh, wait);
+  clearTimeout(timer); if (!stopped) timer = setTimeout(refresh, wait);
 }
 refresh();
 </script>
